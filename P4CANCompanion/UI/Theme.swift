@@ -17,7 +17,7 @@ enum Theme {
         static let button: CGFloat = 14
     }
 
-    /// 列表行图标（系统设置页同款实心彩色小方块）。
+    /// 列表行图标（中性浅底方块 + 分类色字形）。
     enum RowIcon {
         static let size: CGFloat = 29
         static let corner: CGFloat = 7
@@ -29,7 +29,7 @@ enum Theme {
     /// - `tile`：列表行图标底色瓦片边长（38）；
     /// - `smallTile`：详情页内嵌链接、次级行（30）；
     /// - `hero`：详情页顶部主图标（46）。
-    /// `glyph` 是 emoji / SF Symbol 的视觉字高，与瓦片保持约 0.58 的比例。
+    /// `glyph` 是 SF Symbol 的视觉字高，与瓦片保持约 0.58 的比例。
     enum Icon {
         static let tile: CGFloat = 38
         static let smallTile: CGFloat = 30

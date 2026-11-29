@@ -139,7 +139,7 @@ struct GearBadge: View {
             .font(.system(size: size * 0.52, weight: .heavy, design: .rounded))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(gearTint(gear).gradient, in: Circle())
+            .background(gearTint(gear), in: Circle())
             .accessibilityLabel(value.map { text.t("挡位 \($0)", "Gear \($0)") } ?? text.t("挡位未知", "Gear unknown"))
     }
 }

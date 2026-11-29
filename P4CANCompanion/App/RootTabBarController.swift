@@ -55,7 +55,7 @@ final class RootTabBarController: UITabBarController {
         featuresController = makeHosting(
             FeaturesView(),
             title: L10n.t("功能", "Features"),
-            image: "switch.programmable",
+            image: "switch.2",
             accessibilityLabel: L10n.t("功能开关列表", "Feature list"),
             tag: 1
         )

@@ -38,7 +38,7 @@ extension View {
 
 // MARK: - 卡片容器
 
-/// 分组卡片：彩色小图标 + 标题 + 可选尾部附件 + 内容。
+/// 分组卡片：分类色字形 + 标题 + 可选尾部附件 + 内容。
 struct Card<Content: View, Accessory: View>: View {
     let title: String
     let systemImage: String
@@ -49,7 +49,11 @@ struct Card<Content: View, Accessory: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.spacing(1.75)) {
             HStack(spacing: Theme.spacing(1)) {
-                SettingsIcon(systemImage: systemImage, tint: tint, size: 24)
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(tint)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -83,7 +87,7 @@ extension Card where Accessory == EmptyView {
 
 // MARK: - 列表行图标
 
-/// 系统设置页同款行图标：实心彩色圆角方块 + 白色字形，顶部带一层很淡的高光渐变。
+/// 行图标：中性浅底圆角方块 + 分类色字形。全 App 图标只用这一种语言，不用渐变色块。
 struct SettingsIcon: View {
     let systemImage: String
     var tint: Color = .p4Accent
@@ -93,20 +97,16 @@ struct SettingsIcon: View {
     private var glyph: CGFloat { (size * Theme.RowIcon.glyph / Theme.RowIcon.size).rounded() }
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(tint.gradient)
-            Image(systemName: systemImage)
-                .font(.system(size: glyph, weight: .semibold))
-                .foregroundStyle(.white)
-                .symbolRenderingMode(.monochrome)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Image(systemName: systemImage)
+            .font(.system(size: glyph, weight: .medium))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(Color.p4Tile, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
-/// 列表行：彩色图标 + 标题 + 可选说明。放在 `NavigationLink` / `Button` 的 label 里使用。
+/// 列表行：图标 + 标题 + 可选说明。放在 `NavigationLink` / `Button` 的 label 里使用。
 struct IconRow: View {
     let title: String
     var subtitle: String? = nil
@@ -141,14 +141,14 @@ private struct P4RowTintKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// 列表行图标瓦片的底色，由 `.p4RowTint(_:)` 设置，向下传递。
+    /// 列表行图标字形的分类色，由 `.p4RowTint(_:)` 设置，向下传递。
     var p4RowTint: Color {
         get { self[P4RowTintKey.self] }
         set { self[P4RowTintKey.self] = newValue }
     }
 }
 
-/// 列表行 Label：SF Symbol 放进实心彩色圆角方块（系统设置页观感），标题保持原样。
+/// 列表行 Label：SF Symbol 放进中性浅底圆角方块、字形用分类色，标题保持原样。
 /// 对 `List` 整体设置后，所有行内 `Label` 自动统一；分组标题使用纯文字，不受影响。
 /// 显式设置了小字号的 Label（脚注提示、错误说明）保持行内小图标，不放大成方块。
 /// 只认小字号：`LabeledContent` 等系统容器会给标签设置自己的字体，不能当成提示文字。
@@ -165,12 +165,11 @@ struct P4RowLabelStyle: LabelStyle {
         } else {
             HStack(spacing: Theme.Icon.gap) {
                 configuration.icon
-                    .font(.system(size: Theme.RowIcon.glyph, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .symbolRenderingMode(.monochrome)
+                    .font(.system(size: Theme.RowIcon.glyph, weight: .medium))
+                    .foregroundStyle(tint)
                     .frame(width: Theme.RowIcon.size, height: Theme.RowIcon.size)
                     .background(
-                        tint.gradient,
+                        Color.p4Tile,
                         in: RoundedRectangle(cornerRadius: Theme.RowIcon.corner, style: .continuous)
                     )
                     .accessibilityHidden(true)
@@ -190,7 +189,7 @@ extension View {
         environment(\.p4RowTint, color)
     }
 
-    /// 分组列表的统一外观：行内 Label 换成彩色图标，页面底色与其他标签页一致。
+    /// 分组列表的统一外观：行内 Label 换成统一图标，页面底色与其他标签页一致。
     func p4ListStyle() -> some View {
         self
             .labelStyle(.p4Row)
@@ -529,20 +528,13 @@ struct P4FlowLayout: Layout {
 /// 注意：SF Symbol 名写错时 `Image(systemName:)` 会静默返回空图，
 /// 新增图标后需对照 CoreGlyphs 的 name_availability 校验一次。
 ///
-/// `glyphSize` 统一由 `Theme.Icon` 推导，保证同一列表里的 emoji / 位图 / 符号三种来源
-/// 视觉大小一致（emoji 自带留白，需要比 SF Symbol 略大一号）。
+/// `glyphSize` 统一由 `Theme.Icon` 推导，保证位图与符号两种来源视觉大小一致。
 struct ModuleIcon: View {
     let name: String
     var glyphSize: CGFloat = Theme.Icon.glyph
 
-    private static let emojiPrefix = "emoji:"
-
     var body: some View {
-        if name.hasPrefix(Self.emojiPrefix) {
-            Text(String(name.dropFirst(Self.emojiPrefix.count)))
-                .font(.system(size: glyphSize))
-                .frame(width: glyphSize * 1.2, height: glyphSize * 1.2)
-        } else if UIImage(named: name) != nil {
+        if UIImage(named: name) != nil {
             Image(name)
                 .renderingMode(.template)
                 .resizable()
@@ -558,33 +550,19 @@ struct ModuleIcon: View {
 
 /// 带底色瓦片的模块图标：功能列表、详情页链接、实验室列表统一使用。
 ///
-/// 传入分类色时是实心渐变底 + 白色字形（与列表行 `SettingsIcon` 同一语言）；
-/// emoji 自带颜色，固定使用中性底。
+/// 中性浅底 + 分类色字形，与列表行 `SettingsIcon` 同一语言。
 struct ModuleIconTile: View {
     let name: String
     var size: CGFloat = Theme.Icon.tile
-    /// nil 表示中性瓦片（emoji 场景或未分类）。
+    /// nil 表示未分类，字形使用强调色。
     var tint: Color? = nil
 
-    private var corner: CGFloat { Theme.Icon.corner(for: size) }
-    private var isEmoji: Bool { name.hasPrefix("emoji:") }
-
     var body: some View {
-        ZStack {
-            if let tint, !isEmoji {
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(tint.gradient)
-                ModuleIcon(name: name, glyphSize: Theme.Icon.glyph(for: size))
-                    .foregroundStyle(.white)
-            } else {
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(Color.p4Tile)
-                ModuleIcon(name: name, glyphSize: Theme.Icon.glyph(for: size))
-                    .foregroundStyle(Color.accentColor)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        ModuleIcon(name: name, glyphSize: Theme.Icon.glyph(for: size))
+            .foregroundStyle(tint ?? .accentColor)
+            .frame(width: size, height: size)
+            .background(Color.p4Tile, in: RoundedRectangle(cornerRadius: Theme.Icon.corner(for: size), style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -661,10 +639,9 @@ struct MetricTile: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 6) {
                 Image(systemName: icon)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(iconTint)
-                    .frame(width: 24, height: 24)
-                    .background(iconTint.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .frame(width: 18)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(.caption.weight(.medium))

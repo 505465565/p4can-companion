@@ -94,15 +94,6 @@ struct FeatureModule: Identifiable, Sendable {
             }
         }
 
-        /// 分组头的小图标（与模块图标同一套 emoji 语言）。
-        var emoji: String {
-            switch self {
-            case .lighting: return "💡"
-            case .driving: return "🚗"
-            case .body: return "🚪"
-            case .advanced: return "⚙️"
-            }
-        }
     }
 
     let id: String
@@ -1086,7 +1077,7 @@ FeatureModule(
             summary: "3.35.8 把 Developer Test 合并到这里：注入 FSD 可视化标志，可设 AP 激活时暂停。打开后会阻断 AP。",
             titleEN: "Developer Test · FSD Visualisation",
             summaryEN: "3.35.8 folds Developer Test into this page: inject the FSD visualisation flag, optionally suspended during AP. Enabling it blocks AP.",
-            icon: "wand.and.stars",
+            icon: "cube.transparent",
             section: .advanced,
             statsPath: P4Route.fsdStats,
             supportKey: nil,

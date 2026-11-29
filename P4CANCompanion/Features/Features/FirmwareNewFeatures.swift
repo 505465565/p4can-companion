@@ -264,11 +264,6 @@ struct PreheatView: View {
         }
         .padding(Theme.spacing(2))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [P4Palette.orange.opacity(0.14), .clear],
-                           startPoint: .topTrailing, endPoint: .bottomLeading),
-            in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        )
         .p4CardSurface()
         .accessibilityElement(children: .combine)
     }

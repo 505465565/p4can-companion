@@ -236,14 +236,6 @@ private struct DashboardHeroCard: View {
         }
         .padding(Theme.spacing(2.5))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(
-                colors: [tone.color.opacity(0.16), tone.color.opacity(0.0)],
-                startPoint: .topTrailing,
-                endPoint: .bottomLeading
-            ),
-            in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        )
         .p4CardSurface()
         .animation(.easeInOut(duration: 0.4), value: tone)
         .animation(.easeInOut(duration: 0.4), value: compactVehicle)
@@ -501,7 +493,7 @@ private struct DashboardQuickStrip: View {
                 quickRow(
                     title: L10n.t("NAG 抑制", "NAG suppression"),
                     subtitle: L10n.t("方向盘扭矩注入", "Torque injection"),
-                    systemImage: "hands.and.sparkles",
+                    systemImage: "steeringwheel",
                     tint: P4Palette.blue,
                     isOn: environment.nagConfig?["enabled"]?.boolValue,
                     supported: environment.capability("nagSupported") != false,
@@ -863,7 +855,7 @@ private struct DashboardVehicleCard: View {
 
     private var capabilityGrid: some View {
         let items: [CapabilityChip] = [
-            .init(id: "NAG", icon: "hands.and.sparkles", supported: environment.capability("nagSupported")),
+            .init(id: "NAG", icon: "steeringwheel", supported: environment.capability("nagSupported")),
             .init(id: "ADV EAP", icon: "arrow.triangle.branch", supported: environment.capability("advancedEapSupported")),
             .init(id: "EU UNLOCK", icon: "lock.open", supported: environment.capability("euUnlockSupported")),
             .init(id: "PEDAL MAP", icon: "slider.horizontal.3", supported: environment.capability("pedalMapSupported")),

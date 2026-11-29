@@ -265,11 +265,6 @@ struct BluetoothView: View {
         }
         .padding(Theme.spacing(2))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [P4Palette.blue.opacity(bluetoothOn == true && online ? 0.14 : 0.05), .clear],
-                           startPoint: .topTrailing, endPoint: .bottomLeading),
-            in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        )
         .p4CardSurface()
     }
 

@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// 列表按 `FeatureModule.Section` 分组，顺序由枚举声明顺序决定：
 /// 灯光 → 驾驶辅助 → 车身与舒适 → 高级与兼容（实验室模块归「实验室」标签页）。
-/// 每个分组头显示 emoji + 名称 + 数量，搜索时退化为单一「搜索结果」分组。
+/// 每个分组头显示 名称与数量，搜索时退化为单一「搜索结果」分组。
 struct FeaturesView: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -405,7 +405,6 @@ struct FeaturesView: View {
         return nil
     }
 
-    /// 列表分组头：emoji + 标题 + 数量胶囊，和卡片左边缘对齐。
     /// 分组标题：系统分组列表的观感——纯文字、次要色、不加色点或胶囊徽标。
     private func sectionHeader(title: String, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {

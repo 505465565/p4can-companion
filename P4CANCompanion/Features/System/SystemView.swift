@@ -241,17 +241,13 @@ private struct ProfileSection: View {
                         HStack(spacing: 12) {
                             Text(badge)
                                 .font(.system(.headline, design: .rounded).weight(.bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                                 // 固定尺寸徽标，大字号下缩小字形而不是截成 "…"。
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.45)
                                 .padding(4)
                                 .frame(width: 52, height: 52)
-                                .background(
-                                    LinearGradient(colors: [P4Palette.green, P4Palette.teal],
-                                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                )
+                                .background(Color.p4Tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(L10n.t("车型配置 · 开机锁定", "Vehicle profile · locked at boot"))
