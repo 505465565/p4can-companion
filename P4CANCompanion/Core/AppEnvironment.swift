@@ -92,12 +92,8 @@ final class AppEnvironment {
     private(set) var deviceFamily: DeviceFamily = .unknown
     /// 设备显示名，用于界面上的「重启 P4-CAN / T2CAN」等文案。
     var deviceName: String { deviceFamily.displayName }
-    /// 上次探测爆闪接口的时间：为 false 时每分钟复探一次，方便重新刷回带爆闪的固件后自动恢复入口。
-    @ObservationIgnored private var lastStrobeProbe: Date?
-    @ObservationIgnored private var lastNewFeaturesProbe: Date?
-    @ObservationIgnored private var lastLightingProbe: Date?
-    @ObservationIgnored private var lastV356Probe: Date?
-    @ObservationIgnored private var lastLanguageProbe: Date?
+    /// 各能力探测接口上次得到明确结果的时间，见 `probeCapability`。
+    @ObservationIgnored private var lastProbeAt: [String: Date] = [:]
 
     /// 三路 CAN 总线（CAN 1 BODY / CAN 2 CHASSIS / CAN 3 PARTY）。
     private(set) var canBuses: [CanBusSnapshot] = []
@@ -365,12 +361,20 @@ final class AppEnvironment {
 
     var api: P4APIClient { client }
 
+    /// 启动轮询；已在轮询时只补一次立即刷新。
+    /// 启动时 willConnectTo 与 didBecomeActive 都会调用：重建任务会取消正在进行的首轮请求，
+    /// 快照与能力探测被取消，表现为首次启动偶发离线、新版功能入口晚出现。
     func start() {
-        pollTask?.cancel()
+        guard pollTask == nil else {
+            Task { await refreshOnce() }
+            return
+        }
         pollTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.refreshOnce()
-                let interval = (self.phase == .online) ? self.onlineInterval : self.offlineInterval
+                // 只有确认离线才放慢；连接中或本拍因并发刷新被跳过时按正常间隔重试
+                let interval: Duration
+                if case .offline = self.phase { interval = self.offlineInterval } else { interval = self.onlineInterval }
                 try? await Task.sleep(for: interval)
             }
         }
@@ -387,7 +391,8 @@ final class AppEnvironment {
         guard !trimmed.isEmpty, trimmed != host else { return false }
         guard let normalized = P4APIClient.validatedHost(trimmed) else {
             toast = P4Toast(
-                message: "地址格式无效：只支持 http(s)://主机[:端口] 或 主机[:端口]，不要带账号、路径或查询参数",
+                message: L10n.t("地址格式无效：只支持 http(s)://主机[:端口] 或 主机[:端口]，不要带账号、路径或查询参数",
+                               "Invalid address: use http(s)://host[:port] or host[:port] without credentials, path or query"),
                 style: .failure
             )
             return false
@@ -399,6 +404,7 @@ final class AppEnvironment {
         // 且 hasRenderableData 为真会让新设备的缓存永不加载。
         resetDeviceState()
         phase = .idle
+        stop()
         start()
         restoreCacheIfNeeded()
         toast = P4Toast(
@@ -426,11 +432,7 @@ final class AppEnvironment {
         v356Supported = nil
         dashboardLanguageSupported = nil
         // 探测时间也要清空，否则新设备要等 60 s 冷却才会被探测，期间新版功能入口全部隐藏。
-        lastStrobeProbe = nil
-        lastNewFeaturesProbe = nil
-        lastLightingProbe = nil
-        lastV356Probe = nil
-        lastLanguageProbe = nil
+        lastProbeAt = [:]
         deviceFamily = .unknown
         DeviceRoute.family = .unknown
         mergedStats = [:]
@@ -449,6 +451,8 @@ final class AppEnvironment {
         cachedAt = nil
         lastUpdated = nil
         lastS3XYVisible = false
+        // 新设备的第一拍也要带上车型与功能闸门
+        tick = 0
     }
 
     // MARK: - 刷新
@@ -463,8 +467,9 @@ final class AppEnvironment {
         if phase == .idle { phase = .connecting }
         let currentClient = client
         tick += 1
-        let includeSlow = tick % 2 == 0
-        let includeMeta = tick % 4 == 0
+        // 首拍就带上慢组与车型/功能闸门：否则启动后要等第 4 拍，功能入口和车型会晚一到两秒才出现
+        let includeSlow = tick % 2 == 1
+        let includeMeta = tick % 4 == 1
 
         var snapshotQuery: [P4Param] = [P4Param("groups", "home-fast")]
         if includeSlow { snapshotQuery.append(P4Param("slow", "1")) }
@@ -521,25 +526,18 @@ final class AppEnvironment {
         }
         // v3.35.2 起官方固件移除了爆闪接口：探测一次 404 就把两个入口隐藏，
         // 避免列表里留着点进去只有报错的模块。网络错误不判定为“不支持”。
-        if includeMeta, familyNow != .t2can, strobeSupported != true, features != nil {
-            let due = lastStrobeProbe.map { Date().timeIntervalSince($0) > 60 } ?? true
-            if due { await probeStrobeSupport(using: currentClient) }
-        }
-        if includeMeta, newFeaturesSupported != true, features != nil {
-            let due = lastNewFeaturesProbe.map { Date().timeIntervalSince($0) > 60 } ?? true
-            if due { await probeNewFeatures(using: currentClient) }
-        }
-        if includeMeta, familyNow != .t2can, lightingSupported != true, features != nil {
-            let due = lastLightingProbe.map { Date().timeIntervalSince($0) > 60 } ?? true
-            if due { await probeLighting(using: currentClient) }
-        }
-        if includeMeta, familyNow != .t2can, v356Supported != true, features != nil {
-            let due = lastV356Probe.map { Date().timeIntervalSince($0) > 60 } ?? true
-            if due { await probeV356(using: currentClient) }
-        }
-        if includeMeta, familyNow != .t2can, dashboardLanguageSupported != true, features != nil {
-            let due = lastLanguageProbe.map { Date().timeIntervalSince($0) > 60 } ?? true
-            if due { await probeDashboardLanguage(using: currentClient) }
+        if includeMeta, features != nil {
+            // 爆闪：v3.35.2 起移除；预热：v3.35.2 新功能代表；Lighting：v3.35.3；
+            // Developer Test：v3.35.6；网页语言：3.35.8 起不再跟随 Developer Test，单独探测
+            if familyNow != .t2can {
+                await probeCapability(\.strobeSupported, path: P4Route.headlightStrobeStats, using: currentClient)
+            }
+            await probeCapability(\.newFeaturesSupported, path: P4Route.preheatStats, using: currentClient)
+            if familyNow != .t2can {
+                await probeCapability(\.lightingSupported, path: P4Route.lightingStats, using: currentClient)
+                await probeCapability(\.v356Supported, path: P4Route.developerTestStats, using: currentClient)
+                await probeCapability(\.dashboardLanguageSupported, path: P4Route.dashboardLanguage, using: currentClient)
+            }
         }
         guard isCurrent(currentClient) else { return }
         if let s3xy { setIfChanged(\.s3xyStats, s3xy) }
@@ -760,44 +758,19 @@ final class AppEnvironment {
         }
     }
 
-    /// 探测固件是否提供前后爆闪接口（v3.35.2 起官方固件移除）。
-    private func probeStrobeSupport(using client: P4APIClient) async {
-        lastStrobeProbe = Date()
-        if let result = await probeEndpoint(P4Route.headlightStrobeStats, using: client) {
-            strobeSupported = result
-        }
-    }
-
-    /// 探测固件是否带 v3.35.2 新功能，以预热接口为代表。
-    private func probeNewFeatures(using client: P4APIClient) async {
-        lastNewFeaturesProbe = Date()
-        if let result = await probeEndpoint(P4Route.preheatStats, using: client) {
-            newFeaturesSupported = result
-        }
-    }
-
-    /// 探测 v3.35.3 的 Lighting Features。
-    private func probeLighting(using client: P4APIClient) async {
-        lastLightingProbe = Date()
-        if let result = await probeEndpoint(P4Route.lightingStats, using: client) {
-            lightingSupported = result
-        }
-    }
-
-    /// 探测 v3.35.6 功能（Developer Test / 语言 / 召唤版本）。
-    private func probeV356(using client: P4APIClient) async {
-        lastV356Probe = Date()
-        if let result = await probeEndpoint(P4Route.developerTestStats, using: client) {
-            v356Supported = result
-        }
-    }
-
-    /// 探测网页语言接口；3.35.8 起 Developer Test 被移除，语言不能再跟着它判断。
-    private func probeDashboardLanguage(using client: P4APIClient) async {
-        lastLanguageProbe = Date()
-        if let result = await probeEndpoint(P4Route.dashboardLanguage, using: client) {
-            dashboardLanguageSupported = result
-        }
+    /// 已确认支持后不再探测；确认不支持（404）后每 60 s 复查一次（设备可能刚升级）。
+    /// 结果未知（超时、请求被取消）不计入冷却，下一个元数据轮次立即重试，
+    /// 否则启动时一次偶发失败会让新版功能入口隐藏整整一分钟。
+    private func probeCapability(
+        _ keyPath: ReferenceWritableKeyPath<AppEnvironment, Bool?>,
+        path: String,
+        using client: P4APIClient
+    ) async {
+        guard self[keyPath: keyPath] != true else { return }
+        if let last = lastProbeAt[path], Date().timeIntervalSince(last) < 60 { return }
+        guard let result = await probeEndpoint(path, using: client) else { return }
+        lastProbeAt[path] = Date()
+        setIfChanged(keyPath, result)
     }
 
     /// 单独拉取功能闸门（S3XY / 封禁方案），用于开关后立即刷新标签栏。
@@ -850,7 +823,7 @@ final class AppEnvironment {
             }
         } else {
             liveActivity.end()
-            toast = P4Toast(message: "已关闭实时状态", style: .info)
+            toast = P4Toast(message: L10n.t("已关闭实时状态", "Live Activity disabled"), style: .info)
         }
         Haptics.impact()
     }
@@ -1092,17 +1065,17 @@ final class AppEnvironment {
     private static func probeReason(client: P4APIClient) async -> String {
         do {
             _ = try await client.get(P4Route.systemStats)
-            return "未知错误"
+            return L10n.t("设备有响应，但状态快照读取失败", "The device responds, but the status snapshot failed")
         } catch let error as P4APIError {
             return error.message
         } catch {
             let ns = error as NSError
             if ns.domain == NSURLErrorDomain {
                 switch ns.code {
-                case NSURLErrorTimedOut: return "连接超时，请确认已加入设备热点"
+                case NSURLErrorTimedOut: return L10n.t("连接超时，请确认已加入设备热点", "Connection timed out. Make sure the phone is on the device hotspot.")
                 case NSURLErrorCannotFindHost,
-                     NSURLErrorCannotConnectToHost: return "无法连接设备，请确认网络"
-                case NSURLErrorNotConnectedToInternet: return "未连接网络"
+                     NSURLErrorCannotConnectToHost: return L10n.t("无法连接设备，请确认网络", "Cannot connect to the device. Check the network.")
+                case NSURLErrorNotConnectedToInternet: return L10n.t("未连接网络", "No network connection")
                 default: break
                 }
             }
@@ -1131,11 +1104,11 @@ final class AppEnvironment {
         var succeeded = false
         do {
             _ = try await client.post(path, query: query)
-            toast = P4Toast(message: "已执行「\(label)」", style: .success)
+            toast = P4Toast(message: L10n.t("已执行「\(label)」", "\(label): done"), style: .success)
             Haptics.success()
             succeeded = true
         } catch {
-            toast = P4Toast(message: "「\(label)」失败：\(Self.friendly(error))", style: .failure)
+            toast = P4Toast(message: L10n.t("「\(label)」失败：", "\(label) failed: ") + Self.friendly(error), style: .failure)
             Haptics.error()
         }
         if refresh { await refreshOnce() }
@@ -1199,7 +1172,7 @@ final class AppEnvironment {
             await confirmUpload(attemptBefore: attemptBefore)
         } catch {
             otaUploadPhase = .failed
-            toast = P4Toast(message: "固件上传失败：\(Self.friendly(error))", style: .failure)
+            toast = P4Toast(message: L10n.t("固件上传失败：", "Firmware upload failed: ") + Self.friendly(error), style: .failure)
         }
     }
 
@@ -1214,7 +1187,7 @@ final class AppEnvironment {
                 let error = object["error"]?.stringValue ?? ""
                 if !error.isEmpty {
                     otaUploadPhase = .failed
-                    toast = P4Toast(message: "固件写入失败：\(error)", style: .failure)
+                    toast = P4Toast(message: L10n.t("固件写入失败：", "Firmware write failed: ") + error, style: .failure)
                     return
                 }
                 let attempt = object["attempt"]?.intValue ?? 0
@@ -1224,13 +1197,13 @@ final class AppEnvironment {
                 if stage == "complete" {
                     // 设备自报完成，但重启还没发生（固件回包后约 0.7 s 才 restart）。
                     otaUploadPhase = .done
-                    toast = P4Toast(message: "固件写入完成，设备即将重启", style: .success)
+                    toast = P4Toast(message: L10n.t("固件写入完成，设备即将重启", "Firmware written, the device will restart"), style: .success)
                     return
                 }
                 // 断线本身不能当成功依据：只有「重启后回到 idle 且 attempt 回落」才算数。
                 if rebooted {
                     otaUploadPhase = .done
-                    toast = P4Toast(message: "固件已写入，设备已重启", style: .success)
+                    toast = P4Toast(message: L10n.t("固件已写入，设备已重启", "Firmware written, the device has restarted"), style: .success)
                     return
                 }
                 if object["inProgress"]?.boolValue == true { continue }
@@ -1240,7 +1213,8 @@ final class AppEnvironment {
         }
         otaUploadPhase = .failed
         toast = P4Toast(
-            message: "固件已发送，但没能确认设备重启；请到「状态」页看是否已恢复在线",
+            message: L10n.t("固件已发送，但没能确认设备重启；请到「状态」页看是否已恢复在线",
+                           "Firmware sent, but the restart could not be confirmed. Check the Status tab to see if the device is back online."),
             style: .info
         )
     }
@@ -1359,15 +1333,15 @@ final class AppEnvironment {
         guard let urlError = error as? URLError else { return error.localizedDescription }
         switch urlError.code {
         case .timedOut:
-            return "设备响应超时：确认手机仍连在 P4-CAN 的热点上，或稍后重试"
+            return L10n.t("设备响应超时：确认手机仍连在 P4-CAN 的热点上，或稍后重试", "The device timed out. Make sure the phone is still on the P4-CAN hotspot, or try again later.")
         case .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet:
-            return "连不上设备：检查「设置 → 设备地址」是否为设备当前 IP，并确认已连上它的 Wi-Fi"
+            return L10n.t("连不上设备：检查「设置 → 设备地址」是否为设备当前 IP，并确认已连上它的 Wi-Fi", "Cannot reach the device. Check that the device address is its current IP and that the phone is on its Wi-Fi.")
         case .dnsLookupFailed:
-            return "地址解析失败：设备地址应为 IP，例如 192.168.4.1"
+            return L10n.t("地址解析失败：设备地址应为 IP，例如 192.168.4.1", "Address lookup failed. Use an IP address such as 192.168.4.1.")
         case .appTransportSecurityRequiresSecureConnection:
-            return "系统拦截了明文连接：设备地址需以 http:// 开头"
+            return L10n.t("系统拦截了明文连接：设备地址需以 http:// 开头", "The system blocked a plain-text connection. The address must start with http://.")
         case .cancelled:
-            return "请求已取消"
+            return L10n.t("请求已取消", "Request cancelled")
         default:
             return urlError.localizedDescription
         }
@@ -1380,6 +1354,8 @@ final class AppEnvironment {
     /// 保留原文的接口留给诊断（网络日志里仍记录原始 error）。
     private static func deviceMessage(_ error: P4APIError) -> String {
         guard let raw = error.deviceError else { return error.message }
+        // 中文提示由下方映射翻译；英文界面直接显示固件返回的英文原文
+        if L10n.isEnglish { return raw }
         if let mapped = deviceErrorText[raw] { return mapped }
 
         // 前缀类：`<Action> unavailable for current profile/topology`、

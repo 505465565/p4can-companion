@@ -2,6 +2,9 @@ import Foundation
 
 // 本机联调测试：直接编译 App 的 Core 源码（P4JSON / Models / P4APIClient / NetworkLog），
 // 对固件 mock 做真实 HTTP 往返与控制接口验证；默认 127.0.0.1:8080，端口被占用时用 P4CAN_HOST 指定。
+// L10n 依赖 UIKit，需编译为模拟器程序并在模拟器内运行（在仓库根目录）：
+// xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator -parse-as-library P4CANCompanion/Core/{P4JSON,Models,P4APIClient,NetworkLog,L10n,DeviceSupport}.swift build/mock/CoreSmokeTest.swift -o .derived/core-smoke-sim
+// SIMCTL_CHILD_P4CAN_HOST=127.0.0.1:18080 xcrun simctl spawn booted "$PWD/.derived/core-smoke-sim"
 
 @main
 struct CoreSmokeTest {
