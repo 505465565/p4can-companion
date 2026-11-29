@@ -705,7 +705,7 @@ struct SlimProgress: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label ?? "进度")
+        .accessibilityLabel(label ?? L10n.t("进度", "Progress"))
         .accessibilityValue("\(Int((min(max(value, 0), 1)) * 100))%")
     }
 }
@@ -756,6 +756,6 @@ struct RatioBar: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("接收帧占比：" + segments.map { "\($0.label) \(Int((max($0.value, 0) / total) * 100))%" }.joined(separator: "，"))
+        .accessibilityLabel(L10n.t("接收帧占比：", "Received frame share: ") + segments.map { "\($0.label) \(Int((max($0.value, 0) / total) * 100))%" }.joined(separator: "，"))
     }
 }

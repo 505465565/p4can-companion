@@ -117,7 +117,7 @@ struct WirelessView: View {
                     LabeledContent("IP", value: ip)
                 }
                 if wifi["passwordIsDefault"]?.boolValue == true {
-                    Label("设备热点仍为默认密码，建议尽快修改",
+                    Label(L10n.t("设备热点仍为默认密码，建议尽快修改", "The device hotspot still uses the default password. Change it soon."),
                           systemImage: "exclamationmark.shield")
                         .font(.footnote)
                         .foregroundStyle(.p4Warn)

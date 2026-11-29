@@ -25,7 +25,7 @@ struct LiveDataView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .navigationTitle("全部数据")
+        .navigationTitle(L10n.t("全部数据", "All data"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: L10n.t("搜索字段，如 can1 / gear / das / state", "Search fields, e.g. can1 / gear / das / state"))
         .refreshable { await environment.loadAllEndpoints() }
@@ -53,7 +53,7 @@ struct LiveDataView: View {
                     Spacer()
                     if environment.isScanningEndpoints {
                         ProgressView()
-                            .accessibilityLabel("正在刷新")
+                            .accessibilityLabel(L10n.t("正在刷新", "Refreshing"))
                     }
                 }
             }
@@ -61,13 +61,13 @@ struct LiveDataView: View {
 
             if let updated = environment.endpointsUpdatedAt {
                 LabeledContent(
-                    "最近同步",
+                    L10n.t("最近同步", "Last synced"),
                     value: updated.formatted(date: .omitted, time: .standard)
                 )
                 .font(.footnote)
             }
             LabeledContent(
-                "端点数据",
+                L10n.t("端点数据", "Endpoints"),
                 value: L10n.t("\(environment.endpointPayloads.count) 成功 / \(environment.endpointErrors.count) 失败", "\(environment.endpointPayloads.count) ok / \(environment.endpointErrors.count) failed")
             )
             .font(.footnote)
@@ -125,7 +125,7 @@ struct LiveDataView: View {
                         Text(path)
                             .font(.system(.footnote, design: .monospaced))
                         Spacer()
-                        Text(environment.endpointErrors[path] ?? "未请求")
+                        Text(environment.endpointErrors[path] ?? L10n.t("未请求", "Not requested"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.trailing)

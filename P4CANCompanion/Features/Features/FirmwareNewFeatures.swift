@@ -791,18 +791,19 @@ struct SmartShiftView: View {
     private struct NumberSpec: Identifiable {
         let key: String
         let label: String
+        let labelEN: String
         let range: ClosedRange<Int>
         var id: String { key }
     }
 
     private let numberSpecs: [NumberSpec] = [
-        NumberSpec(key: "maxSpeedKph", label: "最高换挡车速 (km/h)", range: 0...8),
-        NumberSpec(key: "hardCutSpeedKph", label: "硬切断车速 (km/h)", range: 1...30),
-        NumberSpec(key: "cooldownMs", label: "冷却时间 (ms)", range: 0...10000),
-        NumberSpec(key: "obstacleThresholdCm", label: "障碍物阈值 (cm)", range: 1...499),
-        NumberSpec(key: "parkConfirmDeg", label: "P 挡确认角度 (°)", range: 1...720),
-        NumberSpec(key: "driveReverseConfirmDeg", label: "D/R 确认角度 (°)", range: 1...720),
-        NumberSpec(key: "obstacleConfirmDeg", label: "障碍物确认角度 (°)", range: 1...720),
+        NumberSpec(key: "maxSpeedKph", label: "最高换挡车速 (km/h)", labelEN: "Max shift speed (km/h)", range: 0...8),
+        NumberSpec(key: "hardCutSpeedKph", label: "硬切断车速 (km/h)", labelEN: "Hard cut-off speed (km/h)", range: 1...30),
+        NumberSpec(key: "cooldownMs", label: "冷却时间 (ms)", labelEN: "Cooldown (ms)", range: 0...10000),
+        NumberSpec(key: "obstacleThresholdCm", label: "障碍物阈值 (cm)", labelEN: "Obstacle threshold (cm)", range: 1...499),
+        NumberSpec(key: "parkConfirmDeg", label: "P 挡确认角度 (°)", labelEN: "Park confirm angle (°)", range: 1...720),
+        NumberSpec(key: "driveReverseConfirmDeg", label: "D/R 确认角度 (°)", labelEN: "D/R confirm angle (°)", range: 1...720),
+        NumberSpec(key: "obstacleConfirmDeg", label: "障碍物确认角度 (°)", labelEN: "Obstacle confirm angle (°)", range: 1...720),
     ]
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.smartShiftStats) }
@@ -860,7 +861,7 @@ struct SmartShiftView: View {
             Section {
                 ForEach(numberSpecs) { spec in
                     HStack {
-                        Text(L10n.t(spec.label, spec.key))
+                        Text(L10n.t(spec.label, spec.labelEN))
                             .font(.subheadline)
                         Spacer()
                         TextField("—", text: Binding(

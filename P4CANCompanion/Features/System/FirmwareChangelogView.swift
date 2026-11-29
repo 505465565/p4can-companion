@@ -24,7 +24,7 @@ struct FirmwareChangelogView: View {
         [
             Entry(
                 id: "v3358",
-                version: "v3.35.8 · 官方",
+                version: L10n.t("v3.35.8 · 官方", "v3.35.8 · Official"),
                 title: L10n.t("多语言与界面收拢", "Multilingual and consolidated UI"),
                 date: "2026-11-24",
                 notes: [
@@ -42,7 +42,7 @@ struct FirmwareChangelogView: View {
             ),
             Entry(
                 id: "rear-fog",
-                version: "v3.29.3 · 后雾灯补丁",
+                version: L10n.t("v3.29.3 · 后雾灯补丁", "v3.29.3 · Rear fog patch"),
                 title: L10n.t("后雾灯爆闪（0x273）", "Rear fog strobe (0x273)"),
                 date: "2026-11-18",
                 notes: [
@@ -56,7 +56,7 @@ struct FirmwareChangelogView: View {
             ),
             Entry(
                 id: "headlight",
-                version: "v3.29.3 · 前大灯补丁",
+                version: L10n.t("v3.29.3 · 前大灯补丁", "v3.29.3 · Headlight patch"),
                 title: L10n.t("前大灯爆闪（0x249）", "Headlight strobe (0x249)"),
                 date: "2026-11-18",
                 notes: [
@@ -70,7 +70,7 @@ struct FirmwareChangelogView: View {
             ),
             Entry(
                 id: "harness",
-                version: "v3.29.3 · 线束字段",
+                version: L10n.t("v3.29.3 · 线束字段", "v3.29.3 · Harness fields"),
                 title: L10n.t("线束与板型自检", "Harness self-check"),
                 date: "2026-11-18",
                 notes: [
@@ -82,7 +82,7 @@ struct FirmwareChangelogView: View {
             ),
             Entry(
                 id: "base",
-                version: "v3.29.3 · 基准",
+                version: L10n.t("v3.29.3 · 基准", "v3.29.3 · Baseline"),
                 title: L10n.t("基础功能（三路 CAN + 驾驶辅助）", "Base build (3 CAN + driver assist)"),
                 date: "2026-11",
                 notes: [

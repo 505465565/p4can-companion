@@ -148,8 +148,8 @@ private struct DashboardStaleBanner: View {
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(environment.isShowingCachedData
-                         ? "离线预览 · 显示上次缓存的数据"
-                         : "连接已断开 · 显示断开前的数据")
+                         ? L10n.t("离线预览 · 显示上次缓存的数据", "Offline preview · showing cached data")
+                         : L10n.t("连接已断开 · 显示断开前的数据", "Disconnected · showing last known data"))
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.primary)
                     if let date = environment.cachedAt ?? environment.lastUpdated {
@@ -333,7 +333,7 @@ private struct DashboardSyncTimeLabel: View {
     }
 
     private var updatedText: String {
-        guard let date = environment.lastUpdated else { return "尚未同步" }
+        guard let date = environment.lastUpdated else { return L10n.t("尚未同步", "Not synced yet") }
         let time = date.formatted(date: .omitted, time: .standard)
         return L10n.t("已同步 · \(time)", "Synced · \(time)")
     }
@@ -500,7 +500,7 @@ private struct DashboardQuickStrip: View {
                     action: { value in
                         Task {
                             await environment.command(
-                                "NAG 开关", path: P4Route.nagUpdate,
+                                L10n.t("NAG 开关", "NAG switch"), path: P4Route.nagUpdate,
                                 query: [P4Param("enabled", value ? "1" : "0")]
                             )
                         }
@@ -517,7 +517,7 @@ private struct DashboardQuickStrip: View {
                     action: { value in
                         Task {
                             await environment.command(
-                                "自动转向灯",
+                                L10n.t("自动转向灯", "Auto blinker"),
                                 path: value ? P4Route.blinkAEnable : P4Route.blinkADisable
                             )
                         }
@@ -562,7 +562,7 @@ private struct DashboardQuickStrip: View {
             }
             Spacer(minLength: Theme.spacing(1))
             if !supported {
-                StatusChip(text: "不支持", tone: .neutral)
+                StatusChip(text: L10n.t("不支持", "Unsupported"), tone: .neutral)
             }
             if let isOn {
                 Toggle("", isOn: Binding(get: { isOn }, set: { action($0) }))
@@ -570,7 +570,7 @@ private struct DashboardQuickStrip: View {
                     .disabled(!supported || environment.isBusy || environment.isSetupMode)
                     .accessibilityLabel(L10n.t("\(title)开关", "\(title) switch"))
             } else {
-                Text("读取中…")
+                Text(L10n.t("读取中…", "Loading…"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -647,9 +647,9 @@ private struct DashboardCanBusCard: View {
 
             // 三个计数保持固定组距（不再各占 1/3 宽度），宽屏下不会散落到卡片两端。
             HStack(alignment: .firstTextBaseline, spacing: Theme.spacing(2.5)) {
-                counter("收", bus.rxCount)
-                counter("发", bus.txAccepted)
-                counter("拒", bus.txRejected ?? 0, tone: (bus.txRejected ?? 0) > 0 ? .warn : .neutral)
+                counter(L10n.t("收", "RX"), bus.rxCount)
+                counter(L10n.t("发", "TX"), bus.txAccepted)
+                counter(L10n.t("拒", "Rejected"), bus.txRejected ?? 0, tone: (bus.txRejected ?? 0) > 0 ? .warn : .neutral)
                 Spacer(minLength: Theme.spacing(1))
                 if let busOff = bus.busOff, busOff > 0 {
                     StatusChip(text: "Bus-Off \(P4Format.number(busOff))", tone: .err)
@@ -776,7 +776,7 @@ private struct DashboardTrendCard: View {
                     }
                 }
                 .frame(height: 140)
-                .accessibilityLabel("近三分钟方向盘扭矩趋势图")
+                .accessibilityLabel(L10n.t("近三分钟方向盘扭矩趋势图", "Steering torque over the last 3 minutes"))
             }
         }
     }
@@ -933,7 +933,7 @@ private struct DashboardOTACard: View {
                         value: total > 0 ? received / total : 0,
                         tint: .p4Info,
                         height: 8,
-                        label: "\(ota["stage"]?.stringValue ?? "写入") · \(P4Format.bytes(Int64(received))) / \(P4Format.bytes(Int64(total)))"
+                        label: "\(ota["stage"]?.stringValue ?? L10n.t("写入", "Writing")) · \(P4Format.bytes(Int64(received))) / \(P4Format.bytes(Int64(total)))"
                     )
                 }
             } else {
@@ -989,7 +989,7 @@ private struct DashboardLiveActivityCard: View {
                 }
             }
             .disabled(!environment.isLiveActivitySupported)
-            .accessibilityLabel("锁屏与灵动岛实时状态开关")
+            .accessibilityLabel(L10n.t("锁屏与灵动岛实时状态开关", "Live Activity switch"))
             if !environment.isLiveActivitySupported {
                 Text(L10n.t("系统已关闭实时活动权限，可在 设置 → P4管家 中开启。", "Live Activities are off. Enable them in Settings → P4管家."))
                     .font(.caption2)
@@ -1015,9 +1015,9 @@ private struct DashboardOfflineContent: View {
                             .font(.subheadline)
                             .foregroundStyle(.p4Err)
                     } else {
-                        Text("正在连接设备…").font(.subheadline).foregroundStyle(.secondary)
+                        Text(L10n.t("正在连接设备…", "Connecting to device…")).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Button("查看连接引导", action: onShowGuide)
+                    Button(L10n.t("查看连接引导", "Connection guide"), action: onShowGuide)
                         .font(.subheadline.weight(.medium))
                 }
                 SkeletonRows(count: 4)

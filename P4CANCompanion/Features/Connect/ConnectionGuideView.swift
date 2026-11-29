@@ -18,7 +18,7 @@ struct ConnectionGuideView: View {
                         )
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        Button("打开无线局域网设置") {
+                        Button(L10n.t("打开无线局域网设置", "Open Wi-Fi settings")) {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
                             }
@@ -45,7 +45,7 @@ struct ConnectionGuideView: View {
                         Label(L10n.t("第 3 步 · 验证连接", "Step 3 · Verify"), systemImage: "checkmark.seal")
                             .font(.headline)
                         HStack {
-                            Text("设备地址")
+                            Text(L10n.t("设备地址", "Device address"))
                             Spacer()
                             Text(environment.host)
                                 .foregroundStyle(.secondary)
