@@ -179,7 +179,8 @@ struct PreheatView: View {
             }
 
             Section {
-                ThermalLoopDiagram(state: thermalState)
+                ThermalLoopDiagram(state: thermalState, english: L10n.isEnglish)
+                    .equatable()
                     .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
             } header: {
                 HStack {

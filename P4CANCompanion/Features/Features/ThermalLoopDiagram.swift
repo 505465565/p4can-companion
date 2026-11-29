@@ -2,8 +2,15 @@ import SwiftUI
 
 /// 电池预热页的冷却回路图：固件网页「热管理」面板（车辆服务界面 Thermal 页）的原生重绘。
 /// 几何按官方 SVG 的 360×372 坐标原样转写，按宽度等比缩放；数据规则与网页 `renderThermal` 一致。
-struct ThermalLoopDiagram: View {
+/// 预热页每次轮询都会重新求值；数值没变时用 `.equatable()` 跳过，静态层的几十个标签不必重绘。
+struct ThermalLoopDiagram: View, Equatable {
     let state: ThermalLoopState
+    /// 界面语言：切换语言后标签需要重绘
+    let english: Bool
+
+    nonisolated static func == (lhs: ThermalLoopDiagram, rhs: ThermalLoopDiagram) -> Bool {
+        lhs.state == rhs.state && lhs.english == rhs.english
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -349,9 +356,8 @@ struct ThermalLoopDiagram: View {
 
 /// 回路图需要的数值与状态，规则与固件网页 `renderThermal` 一致：
 /// 10 Hz 帧 5 s 内、慢帧 15 s 内视为新鲜；过期的温度显示 --°C，状态点变灰。
-@MainActor
-struct ThermalLoopState {
-    enum Mode: Equatable {
+struct ThermalLoopState: Equatable, Sendable {
+    enum Mode: Equatable, Sendable {
         case off, bypass, ambient, series, parallel
 
         /// 每段管路一个字符：b 动力总成泵回路（或单回路）蓝色，p 独立的电池泵回路紫色，g 灰色，- 不画
@@ -374,7 +380,8 @@ struct ThermalLoopState {
     let ptPumpSpinning: Bool
     let batteryPumpSpinning: Bool
     let fanSpinning: Bool
-    let valveName: String
+    /// 热泵车型的阀门为 Octovalve
+    let octovalve: Bool
     let fan: String
     let ptPump: String
     let batteryPump: String
@@ -440,8 +447,7 @@ struct ThermalLoopState {
         ptPumpSpinning = vitals && pumpPt > 0
         batteryPumpSpinning = vitals && pumpBattery > 0
         fanSpinning = vitals && fanRpm > 0
-        valveName = fresh("thSysAgeMs") && stats["thHeatPump"]?.boolValue == true
-            ? "Octovalve" : L10n.t("冷却液阀", "Coolant valve")
+        octovalve = fresh("thSysAgeMs") && stats["thHeatPump"]?.boolValue == true
         fan = vitals ? String(fanRpm) : "—"
         ptPump = vitals ? String(pumpPt) : "—"
         batteryPump = vitals ? String(pumpBattery) : "—"
@@ -470,8 +476,10 @@ struct ThermalLoopState {
         ambient = ambientFresh ? celsius("ptAmbientC", true) : "—"
     }
 
+    @MainActor var valveName: String { octovalve ? "Octovalve" : L10n.t("冷却液阀", "Coolant valve") }
+
     /// 回路模式文字；没有阀门帧时为「—」
-    var modeLabel: String {
+    @MainActor var modeLabel: String {
         guard modeFresh else { return "—" }
         switch mode {
         case .off: return L10n.t("停止", "Off")
@@ -484,7 +492,7 @@ struct ThermalLoopState {
 
     var hasMotion: Bool { ptLoopFlowing || batteryLoopFlowing || fanSpinning }
 
-    var accessibilitySummary: String {
+    @MainActor var accessibilitySummary: String {
         L10n.t("冷却回路，模式 \(modeLabel)，动力总成泵 \(ptPump) 转，电池泵 \(batteryPump) 转，风扇 \(fan) 转，电池回路入口 \(batteryInlet)，动力总成回路入口 \(ptInlet)，高压电池 \(packMin) 至 \(packMax)",
                "Coolant loops, mode \(modeLabel), PT pump \(ptPump) RPM, battery pump \(batteryPump) RPM, fan \(fan) RPM, battery inlet \(batteryInlet), PT inlet \(ptInlet), HV battery \(packMin) to \(packMax)")
     }
