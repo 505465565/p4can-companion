@@ -120,7 +120,7 @@ public struct CommitButton: View {
     @State private var unfelt: Outcome?
     @State private var flow: Task<Void, Never>?
     /// The bubble at the capsule's end: out while the work runs, while the outcome lands and as the retry.
-    @State private var buds = PieceBuds()
+    @StateObject private var buds = PieceBuds()
 
     private let title: String
     private let tint: Color?
