@@ -18,12 +18,13 @@ import Charts
 /// 每张卡片是独立视图，只读取自己展示的数据：轮询更新扭矩时只重绘指标与曲线，
 /// 不会让整页（含 Swift Charts）在滚动中重算。
 struct DashboardView: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @State private var showsGuide = false
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
+                GeometryReader { geo in
                 ScrollView {
                     VStack(spacing: Theme.spacing(2)) {
                         // 断了但手上有数据（内存里的上次数值或磁盘缓存）时，仍然展示真实内容，
@@ -41,9 +42,8 @@ struct DashboardView: View {
                     // 宽度只由容器决定：iPhone 上等于屏幕宽，iPad / Mac 窗口上封顶到 720 并居中。
                     // 用 containerRelativeFrame 而不是 frame(maxWidth:)，是因为后者允许子视图
                     // 用「理想宽度」把内容撑出屏幕（大字号时曾出现 484 > 393 的横向溢出）。
-                    .containerRelativeFrame(.horizontal) { length, _ in
-                        min(length, Theme.Layout.contentMaxWidth)
-                    }
+                    .frame(width: min(geo.size.width, Theme.Layout.contentMaxWidth))
+                    .frame(maxWidth: .infinity)
                 }
                 .background(Color.p4Background)
                 .refreshable { await environment.refreshOnce() }
@@ -62,6 +62,7 @@ struct DashboardView: View {
                 #endif
                 .p4RootPage(L10n.t("状态", "Status"))
                 .sheet(isPresented: $showsGuide) { ConnectionGuideView() }
+                }
             }
         }
     }
@@ -137,7 +138,7 @@ private enum DashboardBluetooth {
 
 /// 离线 / 使用缓存时的提示条；在线时不占布局。
 private struct DashboardStaleBanner: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     let onShowGuide: () -> Void
 
     var body: some View {
@@ -179,7 +180,7 @@ private struct DashboardStaleBanner: View {
 }
 
 private struct DashboardHeroCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// 连接前后车图在下方大图与标题右侧小图之间平滑移动、缩放
     @Namespace private var vehicleSpace
@@ -285,7 +286,7 @@ private struct DashboardHeroCard: View {
 /// 主视觉卡的车辆图：按设备车型（或用户在「车辆外观」中指定的车型）显示配置器图片，挡位决定视角。
 /// 挡位所在的快照分组每拍都会刷新，这里只把车型外观与视角这两个值交给图片视图，值不变时图片视图不重绘。
 private struct DashboardVehicleImage: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @AppStorage(VehicleAppearanceKeys.generation) private var generationID = ""
     @AppStorage(VehicleAppearanceKeys.trim) private var trimCode = ""
     @AppStorage(VehicleAppearanceKeys.paint) private var paintCode = ""
@@ -305,7 +306,7 @@ private struct DashboardVehicleImage: View {
 
 /// 主视觉卡的 CAN / 蓝牙胶囊：总线计数每拍都在变，单独成视图，只重绘这两颗胶囊。
 private struct DashboardHeroChips: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         let buses = environment.canBuses
@@ -323,7 +324,7 @@ private struct DashboardHeroChips: View {
 
 /// 「已同步 · 时间」：每拍都变，单独成视图。
 private struct DashboardSyncTimeLabel: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         HStack(spacing: 6) {
@@ -340,7 +341,7 @@ private struct DashboardSyncTimeLabel: View {
 }
 
 private struct DashboardSetupModeBanner: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         if environment.isSetupMode {
@@ -360,7 +361,7 @@ private struct DashboardSetupModeBanner: View {
 // MARK: - 2. 关键指标
 
 private struct DashboardKPIGrid: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         let r79 = environment.group("r79")
@@ -425,7 +426,7 @@ private struct DashboardKPIGrid: View {
 /// 固件目前没有解码 SOC；一旦某个版本在任意端点里给出
 /// `batterySoc / soc / batteryLevel`（+ 可选 `rangeKm`），这里会自动出现，不会伪造数据。
 private struct DashboardBatteryCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         if let soc = batterySoc {
@@ -485,7 +486,7 @@ private struct DashboardBatteryCard: View {
 
 /// 首页快捷开关（对应网页 homeQuickStrip：NAG / 自动转向灯 / TLSSC）。
 private struct DashboardQuickStrip: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         Card(title: L10n.t("快捷开关", "Quick toggles"), systemImage: "switch.2", tint: P4Palette.purple) {
@@ -582,7 +583,7 @@ private struct DashboardQuickStrip: View {
 
 /// 三路 CAN（CAN 1 BODY / CAN 2 CHASSIS / CAN 3 PARTY）。
 private struct DashboardCanBusCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         let buses = environment.canBuses
@@ -720,7 +721,7 @@ private struct DashboardCanBusCard: View {
 
 /// 只依赖 `trendSamples`（最多 1 s 一点），快照其它字段变化不会让曲线重算。
 private struct DashboardTrendCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         let samples = environment.trendSamples
@@ -801,7 +802,7 @@ private struct DashboardTrendCard: View {
 // MARK: - 6. 车型与能力
 
 private struct DashboardVehicleCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     private struct CapabilityChip: Identifiable {
         let id: String
@@ -892,7 +893,7 @@ private struct DashboardVehicleCard: View {
 // MARK: - 7. 次要信息
 
 private struct DashboardBluetoothCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         let s3xy = environment.s3xyStats
@@ -920,7 +921,7 @@ private struct DashboardBluetoothCard: View {
 }
 
 private struct DashboardOTACard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         Card(title: L10n.t("固件升级", "Firmware update"), systemImage: "arrow.down.circle.fill", tint: P4Palette.cyan) {
@@ -953,7 +954,7 @@ private struct DashboardOTACard: View {
 }
 
 private struct DashboardDeviceCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     private static let deviceKeys = ["fwVersion", "freeHeap", "minFreeHeap", "largestHeapBlock", "uptimeS"]
 
@@ -973,7 +974,7 @@ private struct DashboardDeviceCard: View {
 
 /// 锁屏 / 灵动岛实时活动开关。
 private struct DashboardLiveActivityCard: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
 
     var body: some View {
         Card(title: L10n.t("锁屏与灵动岛", "Lock screen & Dynamic Island"), systemImage: "platter.filled.top.and.arrow.up.iphone", tint: P4Palette.pink) {
@@ -1002,7 +1003,7 @@ private struct DashboardLiveActivityCard: View {
 // MARK: - 离线态
 
 private struct DashboardOfflineContent: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     let onShowGuide: () -> Void
 
     var body: some View {

@@ -155,7 +155,7 @@ public struct ElasticButton: ButtonStyle {
             // The deepen is still part of the press, so it never bounces under the finger: unhurried, with no overshoot.
             .animation(motion.value, value: deep)
             .simultaneousGesture(tracker, including: tracksDrag ? .all : .none)
-            .onChange(of: configuration.isPressed) { _, isPressed in
+            .onChange(of: configuration.isPressed) { isPressed in
                 down = isPressed
                 holdTask?.cancel()
                 if isPressed {
@@ -178,9 +178,9 @@ public struct ElasticButton: ButtonStyle {
                     deep = false
                 }
             }
-            .sensoryFeedback(.impact(flexibility: .solid, intensity: 0.7), trigger: pressTicks) { _, _ in haptics && isEnabled }
-            .sensoryFeedback(.impact(flexibility: .soft), trigger: deepTicks) { _, _ in haptics && isEnabled }
-            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: cancelTicks) { _, _ in haptics && isEnabled }
+            .p4Feedback(.impactSolid, trigger: pressTicks, enabled: haptics && isEnabled)
+            .p4Feedback(.impactSoft, trigger: deepTicks, enabled: haptics && isEnabled)
+            .p4Feedback(.impactSoft, trigger: cancelTicks, enabled: haptics && isEnabled)
     }
 
     /// Draws the optional liquid glass surface: tinted with the fill (clear for `.clear` and while disabled), ink, a
@@ -242,7 +242,7 @@ public struct ElasticButton: ButtonStyle {
     private func release(_ motion: PieceMotion) -> Animation {
         if reduceMotion { return motion.release }
         if cancelled { return motion.dismiss }
-        return .spring(duration: PieceMotion.elastic.duration, bounce: min(0.28 + bounce * (0.5 + 0.5 * Double(energy)), 0.6))
+        return .p4Spring(duration: PieceMotion.elastic.duration, bounce: min(0.28 + bounce * (0.5 + 0.5 * Double(energy)), 0.6))
     }
 
     /// The drag past rest, with rubber-band resistance: it gives about 15pt by the 44pt where the press cancels.
@@ -332,7 +332,7 @@ private struct PieceMotion {
     static var calm: Spring { Spring(duration: 0.5, bounce: 0.2) }
 
     /// Reduce Motion: settles become this short spring with no overshoot.
-    private static var still: Animation { .spring(duration: 0.25, bounce: 0) }
+    private static var still: Animation { .p4Spring(duration: 0.25, bounce: 0) }
 
     // Roles.
     /// Touch-down. Starts on the same frame and never bounces under the finger.
@@ -345,15 +345,15 @@ private struct PieceMotion {
     var snap: Animation { reduceMotion ? Self.still : .spring(Self.responsive) }
     /// A number, a chart value or anything else people read moves to its new value. Never overshoots, so it
     /// never shows a value that isn't true.
-    var value: Animation { reduceMotion ? Self.still : .spring(duration: 0.35, bounce: 0) }
+    var value: Animation { reduceMotion ? Self.still : .p4Spring(duration: 0.35, bounce: 0) }
     /// Comes back from past a limit: a pull beyond the edge, a value pushed against its bound.
     var rebound: Animation { reduceMotion ? Self.still : .spring(Self.elastic) }
     /// A shape or container changes size, corner radius or form, with a little give at the end.
-    var morph: Animation { reduceMotion ? Self.still : .spring(duration: 0.4, bounce: 0.2) }
+    var morph: Animation { reduceMotion ? Self.still : .p4Spring(duration: 0.4, bounce: 0.2) }
     /// Something appears, opens or expands. Opening is a little slower than closing.
     var reveal: Animation { reduceMotion ? .easeOut(duration: 0.2) : .spring(Self.calm) }
     /// Something leaves, closes or collapses. Quick and firm, out of the way.
-    var dismiss: Animation { reduceMotion ? .easeIn(duration: 0.18) : .spring(duration: 0.3, bounce: 0.08) }
+    var dismiss: Animation { reduceMotion ? .easeIn(duration: 0.18) : .p4Spring(duration: 0.3, bounce: 0.08) }
     /// A resolved action lands: a check, a sent state, a reaction.
     var success: Animation { reduceMotion ? .easeOut(duration: 0.24) : .spring(Self.expressive) }
     /// A refused action. Firm, no wobble; `pieceShake` adds the movement.
@@ -497,12 +497,12 @@ private enum PieceLiquid {
 
     /// A bubble leaving its parent: slow enough that the neck's stretch and snap read.
     static func split(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.62, bounce: 0.22)
+        reduceMotion ? .easeOut(duration: 0.2) : .p4Spring(duration: 0.62, bounce: 0.22)
     }
 
     /// A bubble going home. No bounce: a bounce would carry it out through the far side of its parent.
     static func home(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeIn(duration: 0.18) : .spring(duration: 0.5, bounce: 0)
+        reduceMotion ? .easeIn(duration: 0.18) : .p4Spring(duration: 0.5, bounce: 0)
     }
 }
 

@@ -342,7 +342,7 @@ struct SkeletonRows: View {
 /// 出现时是「材质化」而不是纯淡入（缩放 + 透明度同时进行）；
 /// 打开「降低透明度」时退回实色底，「增强对比度」时补一圈描边保证可读。
 struct ToastOverlay: View {
-    @Environment(AppEnvironment.self) private var environment
+    @EnvironmentObject private var environment: AppEnvironment
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -757,5 +757,87 @@ struct RatioBar: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.t("接收帧占比：", "RX share by bus: ") + segments.map { "\($0.label) \(Int((max($0.value, 0) / total) * 100))%" }.joined(separator: "，"))
+    }
+}
+
+// MARK: - iOS 16 兼容层（16.2 构建用）
+
+import UIKit
+
+enum P4FeedbackKind {
+    case selection, success, error, impactSoft, impactSolid
+}
+
+enum P4Haptics {
+    @MainActor
+    static func play(_ kind: P4FeedbackKind) {
+        switch kind {
+        case .selection:
+            UISelectionFeedbackGenerator().selectionChanged()
+        case .success:
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .error:
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+        case .impactSoft:
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        case .impactSolid:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        }
+    }
+}
+
+struct P4FeedbackModifier<T: Equatable>: ViewModifier {
+    let kind: P4FeedbackKind
+    let trigger: T
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        content.onChange(of: trigger) { _ in
+            guard enabled else { return }
+            P4Haptics.play(kind)
+        }
+    }
+}
+
+extension View {
+    /// iOS 16 下的触感替代：`sensoryFeedback` 是 iOS 17 API。
+    func p4Feedback<T: Equatable>(_ kind: P4FeedbackKind, trigger: T, enabled: Bool = true) -> some View {
+        modifier(P4FeedbackModifier(kind: kind, trigger: trigger, enabled: enabled))
+    }
+}
+
+enum P4InsetEdge { case top, bottom, horizontal }
+
+struct P4InsetModifier: ViewModifier {
+    let edge: P4InsetEdge
+    let length: CGFloat
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch edge {
+        case .top:
+            content.safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: length) }
+        case .bottom:
+            content.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: length) }
+        case .horizontal:
+            content
+                .safeAreaInset(edge: .leading, spacing: 0) { Color.clear.frame(width: length) }
+                .safeAreaInset(edge: .trailing, spacing: 0) { Color.clear.frame(width: length) }
+        }
+    }
+}
+
+extension View {
+    /// `contentMargins(_:_:for:)` 是 iOS 17 API。
+    func p4ContentInset(_ edge: P4InsetEdge, _ length: CGFloat) -> some View {
+        modifier(P4InsetModifier(edge: edge, length: length))
+    }
+}
+
+extension Animation {
+    /// iOS 17 的 `.spring(duration:bounce:)` 在 iOS 16 没有，按阻尼比折算。
+    static func p4Spring(duration: Double, bounce: Double) -> Animation {
+        let damping = max(0.35, min(1.0, 1.0 - bounce * 0.9))
+        return .spring(response: max(duration, 0.15), dampingFraction: damping)
     }
 }

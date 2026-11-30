@@ -219,16 +219,16 @@ public struct CommitButton: View {
         .fontWeight(.semibold)
         .disabled(working || phase == .success || phase == .disabled)
         .pieceShake(trigger: shakes, distance: 10)
-        .sensoryFeedback(.impact(flexibility: .soft), trigger: pressTicks)
-        .sensoryFeedback(.success, trigger: successTicks)
-        .sensoryFeedback(.error, trigger: errorTicks)
+        .p4Feedback(.impactSoft, trigger: pressTicks)
+        .p4Feedback(.success, trigger: successTicks)
+        .p4Feedback(.error, trigger: errorTicks)
         .onAppear {
             if phase == .loading, !spinning { spin() }
             if case .error(let message) = phase { showing = .message(message) }
             buds.place(bubbleWanted ? ["end"] : [])
         }
-        .onChange(of: phase) { _, new in respond(to: new) }
-        .onChange(of: bubbleWanted) { _, wanted in
+        .onChange(of: phase) { new in respond(to: new) }
+        .onChange(of: bubbleWanted) { wanted in
             Task {
                 if wanted {
                     await buds.bloom(["end"], reduceMotion: reduceMotion)
@@ -574,7 +574,7 @@ private struct PieceMotion {
     static var calm: Spring { Spring(duration: 0.5, bounce: 0.2) }
 
     /// Reduce Motion: settles become this short spring with no overshoot.
-    private static var still: Animation { .spring(duration: 0.25, bounce: 0) }
+    private static var still: Animation { .p4Spring(duration: 0.25, bounce: 0) }
 
     // Roles.
     /// Touch-down. Starts on the same frame and never bounces under the finger.
@@ -587,15 +587,15 @@ private struct PieceMotion {
     var snap: Animation { reduceMotion ? Self.still : .spring(Self.responsive) }
     /// A number, a chart value or anything else people read moves to its new value. Never overshoots, so it
     /// never shows a value that isn't true.
-    var value: Animation { reduceMotion ? Self.still : .spring(duration: 0.35, bounce: 0) }
+    var value: Animation { reduceMotion ? Self.still : .p4Spring(duration: 0.35, bounce: 0) }
     /// Comes back from past a limit: a pull beyond the edge, a value pushed against its bound.
     var rebound: Animation { reduceMotion ? Self.still : .spring(Self.elastic) }
     /// A shape or container changes size, corner radius or form, with a little give at the end.
-    var morph: Animation { reduceMotion ? Self.still : .spring(duration: 0.4, bounce: 0.2) }
+    var morph: Animation { reduceMotion ? Self.still : .p4Spring(duration: 0.4, bounce: 0.2) }
     /// Something appears, opens or expands. Opening is a little slower than closing.
     var reveal: Animation { reduceMotion ? .easeOut(duration: 0.2) : .spring(Self.calm) }
     /// Something leaves, closes or collapses. Quick and firm, out of the way.
-    var dismiss: Animation { reduceMotion ? .easeIn(duration: 0.18) : .spring(duration: 0.3, bounce: 0.08) }
+    var dismiss: Animation { reduceMotion ? .easeIn(duration: 0.18) : .p4Spring(duration: 0.3, bounce: 0.08) }
     /// A resolved action lands: a check, a sent state, a reaction.
     var success: Animation { reduceMotion ? .easeOut(duration: 0.24) : .spring(Self.expressive) }
     /// A refused action. Firm, no wobble; `pieceShake` adds the movement.
@@ -678,10 +678,10 @@ private struct PiecePress: ViewModifier {
             .brightness(pressed && reduceMotion ? (colorScheme == .dark ? 0.1 : -0.08) : 0)
             .scaleEffect(scale, anchor: anchor)
             .animation(pressed ? motion.press : motion.release, value: pressed)
-            .onChange(of: pressed) { _, isPressed in
+            .onChange(of: pressed) { isPressed in
                 if isPressed { anchor = PieceMotion.pressAnchor(touch: touch, in: size) }
             }
-            .onChange(of: touch) { _, touch in
+            .onChange(of: touch) { touch in
                 if pressed, let touch { anchor = PieceMotion.pressAnchor(touch: touch, in: size) }
             }
     }
@@ -780,12 +780,12 @@ private enum PieceLiquid {
 
     /// A bubble leaving its parent: slow enough that the neck's stretch and snap read.
     static func split(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.62, bounce: 0.22)
+        reduceMotion ? .easeOut(duration: 0.2) : .p4Spring(duration: 0.62, bounce: 0.22)
     }
 
     /// A bubble going home. No bounce: a bounce would carry it out through the far side of its parent.
     static func home(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeIn(duration: 0.18) : .spring(duration: 0.5, bounce: 0)
+        reduceMotion ? .easeIn(duration: 0.18) : .p4Spring(duration: 0.5, bounce: 0)
     }
 }
 
@@ -958,13 +958,13 @@ private extension View {
 
 /// Which bubbles exist and which are out. A bubble is added home with no animation, sent out on the next frame,
 /// and called home before it is removed, so it always melts in rather than fading. Keep one in `@State`.
-@MainActor @Observable
-private final class PieceBuds {
-    private(set) var present: [String] = []
-    private(set) var out: Set<String> = []
+@MainActor
+private final class PieceBuds: ObservableObject {
+    @Published private(set) var present: [String] = []
+    @Published private(set) var out: Set<String> = []
     /// The latest call for each bubble. A bloom or gather that has been overtaken (a bubble sent home while it was
     /// still waiting to go out, or called out again while melting) leaves that bubble alone.
-    @ObservationIgnored private var turn: [String: Int] = [:]
+    private var turn: [String: Int] = [:]
 
     func contains(_ id: String) -> Bool { present.contains(id) }
     func isOut(_ id: String) -> Bool { out.contains(id) }
@@ -1078,7 +1078,7 @@ private struct PieceMorphText: View {
     private func transition(_ i: Int, scale: CGFloat) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         return AnyTransition(.blurReplace(.downUp)).combined(with: .scale(scale: scale, anchor: .bottom))
-            .animation(.spring(duration: 0.42, bounce: 0.3).delay(Double(i) * 0.022))
+            .animation(.p4Spring(duration: 0.42, bounce: 0.3).delay(Double(i) * 0.022))
     }
 
     /// Whether `text` can be cut into letters that each read left to right on their own: no right-to-left script, no

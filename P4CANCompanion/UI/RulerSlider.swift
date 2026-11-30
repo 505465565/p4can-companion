@@ -2,15 +2,9 @@ import SwiftUI
 
 /// 横向刻度尺（参考时钟/闹钟的时间调节）：拖动中间刻度过数，按步进吸附，带触感反馈。
 ///
-/// 设计取向（Apple HIG + apple-design 规范）：
-/// - 数值是主角：圆体 + 等宽数字，单位单独降级为次要色，避免读成数值的一部分；
-/// - 1:1 跟手：拖动全程实时更新数值，不是松手后才结算；
-/// - 边界用系统滚动回弹（rubber-band），不做硬停；吸附交给 `viewAligned`；
-/// - 滚动边缘用渐隐提示「还能再拖」，而不是给整块加一个盒子和描边；
-/// - 触感只有一处来源：吸附到新值时 `.sensoryFeedback(.selection)`，
-///   不再额外调用 `Haptics.impact()`（重复触发会让用户忽略反馈）；
-/// - 减弱动态效果：吸附改为无动画直达，不做弹簧位移；
-/// - 可访问性：整体作为一个 `.adjustable` 元素，VoiceOver 上下轻扫即可增减。
+/// iOS 16 版本：系统在 iOS 17 才提供 `scrollTargetBehavior` / `scrollPosition` /
+/// `contentMargins`，这里改用 `DragGesture` + 偏移量自行实现跟手滚动与吸附，
+/// 保留同样的视觉与手感（1:1 跟手、边缘轻微回弹、松手吸附、吸附时一次触感）。
 struct RulerSlider: View {
     let title: String
     let unit: String
@@ -24,7 +18,13 @@ struct RulerSlider: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var position: Int?
+
+    /// 连续刻度位置（0 = 左端第一个刻度），拖动时可为小数。
+    @State private var liveIndex: Double = 0
+    /// 拖动起点位置；nil 表示当前不在拖动中。
+    @State private var dragBase: Double?
+    /// 上一次触发触感的整数刻度。
+    @State private var lastTick: Int = 0
 
     /// 刻度间距随动态字体放大：辅助功能字号下数字会变宽，
     /// 维持 14pt 会让「50 / 100 / 150」挤成一串。
@@ -75,18 +75,16 @@ struct RulerSlider: View {
                 break
             }
         }
-        .onAppear { position = clampedValue }
-        .onChange(of: position) { _, newValue in
-            guard let newValue, newValue != clampedValue else { return }
-            value = min(max(newValue, range.lowerBound), range.upperBound)
+        .onAppear { syncFromValue(animated: false) }
+        .onChange(of: value) { newValue in
+            // 拖动期间由手势驱动，这里只响应外部（设备回读 / 撤销）改变。
+            guard dragBase == nil else { return }
+            withAnimation(snapAnimation) {
+                liveIndex = index(for: newValue)
+            }
+            lastTick = Int(liveIndex.rounded())
         }
-        .onChange(of: value) { _, newValue in
-            // 外部（设备回读 / 撤销）改变数值时，把刻度尺同步过去。
-            let target = min(max(newValue, range.lowerBound), range.upperBound)
-            guard position != target else { return }
-            withAnimation(snapAnimation) { position = target }
-        }
-        .sensoryFeedback(.selection, trigger: clampedValue)
+        .p4Feedback(.selection, trigger: clampedValue)
     }
 
     // MARK: - 数值标题
@@ -118,26 +116,50 @@ struct RulerSlider: View {
 
     private var ruler: some View {
         GeometryReader { proxy in
-            // 让首尾刻度也能停在正中：左右各留半个容器宽的边距。
-            let inset = max(proxy.size.width / 2 - tickWidth / 2, 0)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(values, id: \.self) { item in
-                        tick(item)
-                            .id(item)
-                    }
+            let width = proxy.size.width
+            HStack(spacing: 0) {
+                ForEach(values, id: \.self) { item in
+                    tick(item)
                 }
-                .scrollTargetLayout()
             }
-            .scrollIndicators(.hidden)
-            .contentMargins(.horizontal, inset, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $position, anchor: .center)
-            // 滚动边缘渐隐：提示还能继续拖，代替给整块加盒子。
+            .frame(width: CGFloat(values.count) * tickWidth, alignment: .leading)
+            .offset(x: width / 2 - tickWidth / 2 - CGFloat(liveIndex) * tickWidth)
+            .frame(width: width, height: rulerHeight, alignment: .leading)
+            .contentShape(Rectangle())
+            .gesture(dragGesture)
+            // 边缘渐隐：提示还能继续拖，代替给整块加盒子。
             .mask(edgeFade)
             .overlay(alignment: .center) { centerMarker }
         }
         .frame(height: rulerHeight)
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { gesture in
+                if dragBase == nil { dragBase = liveIndex }
+                let base = dragBase ?? liveIndex
+                var next = base - Double(gesture.translation.width) / Double(tickWidth)
+                // 边缘留一点点橡皮筋余量，松手后归位。
+                let maxIndex = Double(values.count - 1)
+                next = min(max(next, -0.6), maxIndex + 0.6)
+                liveIndex = next
+                let snapped = Int(next.rounded())
+                if snapped != lastTick {
+                    lastTick = snapped
+                    commit(snapped)
+                }
+            }
+            .onEnded { _ in
+                dragBase = nil
+                let maxIndex = values.count - 1
+                let snapped = min(max(Int(liveIndex.rounded()), 0), maxIndex)
+                withAnimation(snapAnimation) {
+                    liveIndex = Double(snapped)
+                }
+                lastTick = snapped
+                commit(snapped)
+            }
     }
 
     /// 左右各 20pt 的渐隐，只在内容与浮层交界处出现。
@@ -153,8 +175,9 @@ struct RulerSlider: View {
     }
 
     private func tick(_ item: Int) -> some View {
-        let isMajor = (item - range.lowerBound) % (step * majorEvery) == 0
-        let isSelected = item == clampedValue
+        let index = (item - range.lowerBound) / step
+        let isMajor = index % majorEvery == 0
+        let isSelected = abs(liveIndex - Double(index)) < 0.5
         return VStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 1, style: .continuous)
                 .fill(isSelected ? Color.accentColor : Color.secondary.opacity(isMajor ? 0.5 : 0.25))
@@ -189,14 +212,37 @@ struct RulerSlider: View {
 
     // MARK: - 写入
 
+    private func index(for rawValue: Int) -> Double {
+        let clamped = min(max(rawValue, range.lowerBound), range.upperBound)
+        let offset = Double(clamped - range.lowerBound) / Double(step)
+        return min(max(offset, 0), Double(values.count - 1))
+    }
+
+    private func syncFromValue(animated: Bool) {
+        let target = index(for: value)
+        if animated {
+            withAnimation(snapAnimation) { liveIndex = target }
+        } else {
+            liveIndex = target
+        }
+        lastTick = Int(target.rounded())
+    }
+
+    /// 把刻度位置换算成真实数值写回绑定。
+    private func commit(_ index: Int) {
+        let bounded = min(max(index, 0), values.count - 1)
+        value = range.lowerBound + bounded * step
+    }
+
     private func setValue(_ target: Int, animated: Bool) {
         let clamped = min(max(target, range.lowerBound), range.upperBound)
+        let targetIndex = index(for: clamped)
         if animated {
-            withAnimation(snapAnimation) { position = clamped }
+            withAnimation(snapAnimation) { liveIndex = targetIndex }
         } else {
-            position = clamped
+            liveIndex = targetIndex
         }
+        lastTick = Int(targetIndex.rounded())
         value = clamped
-        // 触感由 `.sensoryFeedback(.selection, trigger:)` 统一负责，这里不再重复触发。
     }
 }
