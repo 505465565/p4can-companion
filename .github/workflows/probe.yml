@@ -9,6 +9,6 @@ jobs:
     steps:
       - run: echo hello-linux; uname -a
   mac14:
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - run: echo hello-mac; xcodebuild -version
