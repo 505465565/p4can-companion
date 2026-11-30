@@ -254,6 +254,7 @@ enum S3XYActionCatalog {
         ("ap_left_lane_change", "AP 左变道", "AP Left Lane Change"),
         ("ap_right_lane_change", "AP 右变道", "AP Right Lane Change"),
         ("fsd_visualisation", "FSD 可视化", "FSD Visualisation"),
+        ("battery_preheat", "电池预热", "Battery Preheating"),
         ("research_capture_a", "研究捕获 A", "Research Capture A"),
         ("research_capture_b", "研究捕获 B", "Research Capture B"),
         ("research_capture_c", "研究捕获 C", "Research Capture C"),
