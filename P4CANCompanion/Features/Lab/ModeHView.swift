@@ -237,7 +237,7 @@ struct ModeHView: View {
                     .foregroundStyle(.secondary)
             }
             Slider(value: value, in: range, step: step)
-                .accessibilityLabel("\(title)，单位\(unit)")
+                .accessibilityLabel(L10n.t("\(title)，单位\(unit)", "\(title), in \(unit)"))
                 .accessibilityValue("\(format(value.wrappedValue)) \(unit)")
         }
         .padding(.vertical, 2)

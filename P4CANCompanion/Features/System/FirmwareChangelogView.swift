@@ -37,7 +37,7 @@ struct FirmwareChangelogView: View {
                     L10n.t("移除 3.35.6 的六路 0x3FD 覆盖、召唤版本标识与服务模式强制注入接口",
                            "Removes the 3.35.6 six-signal 0x3FD overrides, summon version and service-mode force endpoints"),
                     L10n.t("TLSSC 恢复会开启 EAP 完整版；服务模式入口在系统页底部单独列出",
-                           "TLSSC restore enables full EAP; the service-mode entry now sits at the bottom of System"),
+                           "TLSSC restore enables full EAP; the Service Mode entry is now at the bottom of Settings"),
                 ]
             ),
             Entry(

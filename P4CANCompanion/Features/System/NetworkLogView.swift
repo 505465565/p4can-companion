@@ -21,7 +21,7 @@ struct NetworkLogView: View {
                 .foregroundStyle(.p4Err)
             } footer: {
                 Text(L10n.t("记录保存在内存中（最多 300 条），退出 App 后清空。",
-                            "Kept in memory (up to 300 entries) and cleared when the app quits."))
+                            "Kept in memory (up to 300 entries) and cleared when you quit the app."))
             }
 
             Section(L10n.t("请求", "Requests")) {
@@ -89,7 +89,7 @@ struct NetworkLogView: View {
             HStack(spacing: 8) {
                 Text("\(entry.durationMs) ms")
                 Text(ByteCountFormatter.string(fromByteCount: Int64(entry.bytes), countStyle: .file))
-                Text(entry.date.formatted(date: .omitted, time: .standard))
+                Text(L10n.dateTime(entry.date, date: .omitted))
                 if let error = entry.error {
                     Text(error).foregroundStyle(.p4Err).lineLimit(1)
                 }

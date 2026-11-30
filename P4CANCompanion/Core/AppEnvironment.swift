@@ -129,7 +129,7 @@ final class AppEnvironment {
     /// 根窗口注入：外观变化时同步 overrideUserInterfaceStyle（含 UIKit 侧页面）。
     @ObservationIgnored var onAppearanceChange: (@MainActor () -> Void)?
     @ObservationIgnored private var lastS3XYVisible = false
-    private static let languageDefaultsKey = "p4can.language"
+
     private static let appearanceDefaultsKey = "p4can.appearance"
     private static let pollIntervalDefaultsKey = "p4can.poll.ms"
     static let pollIntervalOptions = [250, 500, 1000]
@@ -335,7 +335,7 @@ final class AppEnvironment {
         self.host = resolved
         self.client = P4APIClient(host: resolved)
         self.liveActivityEnabled = UserDefaults.standard.bool(forKey: Self.liveActivityDefaultsKey)
-        let savedLanguage = UserDefaults.standard.string(forKey: Self.languageDefaultsKey) ?? "system"
+        let savedLanguage = UserDefaults.standard.string(forKey: L10n.defaultsKey) ?? "system"
         self.language = AppLanguage(rawValue: savedLanguage) ?? .system
         #if DEBUG
         // 本地联调：SIMCTL_CHILD_P4CAN_LANGUAGE=en 强制语言（不写回偏好）
@@ -791,7 +791,7 @@ final class AppEnvironment {
     func setLanguage(_ language: AppLanguage) {
         guard language != self.language else { return }
         self.language = language
-        UserDefaults.standard.set(language.rawValue, forKey: Self.languageDefaultsKey)
+        UserDefaults.standard.set(language.rawValue, forKey: L10n.defaultsKey)
         L10n.selection = language
         onLanguageChange?()
         Haptics.impact()
@@ -858,7 +858,7 @@ final class AppEnvironment {
             torque: nag["torque"]?.doubleValue.map { ($0 * 10).rounded() / 10 },
             batterySoc: batterySoc?.rounded(),
             rangeKm: batteryRangeKm?.rounded(),
-            english: L10n.isEnglish,
+            language: L10n.resolved.rawValue,
             vehicleVariant: VehicleCatalog.activityAssetName(vehicleAppearance)
         )
     }
@@ -868,7 +868,7 @@ final class AppEnvironment {
         [state.gear, state.vehicleModel ?? "", state.vehicleArtwork ?? "", state.vehicleVariant ?? "",
          state.buses.map { "\($0.name)\($0.online)" }.joined(),
          "\(state.nagEnabled)\(state.blinkEnabled)\(state.tlsscEnabled)",
-         "\(String(describing: state.apActive))\(String(describing: state.noaActive))\(String(describing: state.english))"]
+         "\(String(describing: state.apActive))\(String(describing: state.noaActive))\(String(describing: state.language))"]
     }
 
     /// 共享目录车图不可用时的内置车型侧视图，与「车辆外观」当前车型一致。
@@ -1065,7 +1065,7 @@ final class AppEnvironment {
     private static func probeReason(client: P4APIClient) async -> String {
         do {
             _ = try await client.get(P4Route.systemStats)
-            return L10n.t("设备有响应，但状态快照读取失败", "The device responds, but the status snapshot failed")
+            return L10n.t("设备有响应，但状态快照读取失败", "The device is responding, but the status snapshot could not be read")
         } catch let error as P4APIError {
             return error.message
         } catch {
@@ -1159,7 +1159,9 @@ final class AppEnvironment {
                 let message = json["error"]?.stringValue ?? ""
                 otaUploadPhase = .failed
                 toast = P4Toast(
-                    message: message.isEmpty ? "设备拒绝写入固件" : "固件写入失败：\(message)",
+                    message: message.isEmpty
+                        ? L10n.t("设备拒绝写入固件", "The device refused the firmware.")
+                        : L10n.t("固件写入失败：\(message)", "Firmware write failed: \(message)"),
                     style: .failure
                 )
                 return
@@ -1197,13 +1199,13 @@ final class AppEnvironment {
                 if stage == "complete" {
                     // 设备自报完成，但重启还没发生（固件回包后约 0.7 s 才 restart）。
                     otaUploadPhase = .done
-                    toast = P4Toast(message: L10n.t("固件写入完成，设备即将重启", "Firmware written, the device will restart"), style: .success)
+                    toast = P4Toast(message: L10n.t("固件写入完成，设备即将重启", "Firmware written. The device will restart now."), style: .success)
                     return
                 }
                 // 断线本身不能当成功依据：只有「重启后回到 idle 且 attempt 回落」才算数。
                 if rebooted {
                     otaUploadPhase = .done
-                    toast = P4Toast(message: L10n.t("固件已写入，设备已重启", "Firmware written, the device has restarted"), style: .success)
+                    toast = P4Toast(message: L10n.t("固件已写入，设备已重启", "Firmware written. The device has restarted."), style: .success)
                     return
                 }
                 if object["inProgress"]?.boolValue == true { continue }
@@ -1259,18 +1261,26 @@ final class AppEnvironment {
     var diagnosticsSummary: String {
         let buses = canBuses
         let online = buses.filter(\.isOnline).count
+        let firmware = systemStats?["fwVersion"]?.stringValue ?? "—"
+        let profile = profileName ?? "—"
+        let topology = topologyName ?? "—"
+        let busCount = max(buses.count, 1)
         var lines: [String] = [
             "P4 管家 \(appVersionText)",
-            "设备 \(host) · \(isOnline ? "在线" : "离线")",
-            "固件 \(systemStats?["fwVersion"]?.stringValue ?? "—") · \(profileName ?? "—")",
-            "拓扑 \(topologyName ?? "—")",
-            "CAN \(online)/\(max(buses.count, 1)) 在线 · 蓝牙 \(isBluetoothEnabled ? "开" : "关")",
+            isOnline ? L10n.t("设备 \(host) · 在线", "Device \(host) · online")
+                     : L10n.t("设备 \(host) · 离线", "Device \(host) · offline"),
+            L10n.t("固件 \(firmware) · \(profile)", "Firmware \(firmware) · \(profile)"),
+            L10n.t("拓扑 \(topology)", "Topology \(topology)"),
+            isBluetoothEnabled ? L10n.t("CAN \(online)/\(busCount) 在线 · 蓝牙开", "CAN \(online)/\(busCount) online · Bluetooth on")
+                               : L10n.t("CAN \(online)/\(busCount) 在线 · 蓝牙关", "CAN \(online)/\(busCount) online · Bluetooth off"),
         ]
         if let date = lastUpdated {
-            lines.append("最后更新 \(date.formatted(date: .abbreviated, time: .standard))")
+            let time = L10n.dateTime(date)
+            lines.append(L10n.t("最后更新 \(time)", "Last updated \(time)"))
         }
         if isShowingCachedData, let cachedAt {
-            lines.append("当前显示缓存 · \(cachedAt.formatted(date: .abbreviated, time: .standard))")
+            let time = L10n.dateTime(cachedAt)
+            lines.append(L10n.t("当前显示缓存 · \(time)", "Showing cached data · \(time)"))
         }
         for bus in buses {
             let rx = bus.rxCount.map(String.init) ?? "—"
@@ -1328,7 +1338,7 @@ final class AppEnvironment {
     /// URLSession 的本地化错误对车主没意义（"The request timed out."），
     /// 这里按失败类型给出下一步动作，避免用户只能反复重试。
     static func friendly(_ error: Error) -> String {
-        if let apiError = error as? P4APIError { return deviceMessage(apiError) }
+        if let apiError = error as? P4APIError { return L10n.chinese(deviceMessage(apiError)) }
         if let upload = error as? P4UploadInterrupted { return upload.description }
         guard let urlError = error as? URLError else { return error.localizedDescription }
         switch urlError.code {

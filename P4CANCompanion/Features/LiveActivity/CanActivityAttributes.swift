@@ -40,8 +40,8 @@ struct CanActivityAttributes {
         /// 电量百分比与续航，固件上报时才有
         var batterySoc: Double?
         var rangeKm: Double?
-        /// 界面语言跟随 App 设置
-        var english: Bool?
+        /// 界面语言跟随 App 设置：zh（简体）/ zh-Hant / en
+        var language: String?
         /// 本机「车辆外观」对应的 Widget 内置侧视图资源名（车型 × 车漆 × 轮毂）；缺少时用 `vehicleArtwork`
         var vehicleVariant: String?
     }

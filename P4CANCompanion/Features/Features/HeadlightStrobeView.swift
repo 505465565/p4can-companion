@@ -95,7 +95,7 @@ struct HeadlightStrobeView: View {
                           "Flashes continuously for up to \(maxRunSec) s until you stop it.")
         }
         return L10n.t("参数改动需先保存；爆闪期间不能重复触发，可随时停止。",
-                      "Save changes first. Re-trigger is blocked while active; you can stop at any time.")
+                      "Save changes first. It can't be started again while running, but you can stop it at any time.")
     }
 
     private var holdDelayText: String {
@@ -110,7 +110,7 @@ struct HeadlightStrobeView: View {
         case .duration:
             return String(format: "%.1f s", Double(durationSec))
         case .manual:
-            return L10n.t("最长 \(maxRunSec) s（需手动停止）", "up to \(maxRunSec) s (manual stop)")
+            return L10n.t("最长 \(maxRunSec) s（需手动停止）", "Up to \(maxRunSec) s (stop manually)")
         }
     }
 
@@ -288,7 +288,7 @@ struct HeadlightStrobeView: View {
                     Text(L10n.t("按总时长", "By duration")).tag(Ending.duration)
                     Text(L10n.t("手动停止", "Until stopped")).tag(Ending.manual)
                 } label: {
-                    Label(L10n.t("结束方式", "Ending"), systemImage: "timer")
+                    Label(L10n.t("结束方式", "Stop mode"), systemImage: "timer")
                 }
                 .pickerStyle(.segmented)
 
@@ -317,14 +317,14 @@ struct HeadlightStrobeView: View {
                     )
                 case .manual:
                     RulerSlider(
-                        title: L10n.t("安全上限", "Max run"),
+                        title: L10n.t("安全上限", "Safety limit"),
                         unit: "s",
                         value: $maxRunSec,
                         range: 5...60,
                         step: 5,
                         majorEvery: 4,
                         caption: L10n.t("一直闪到手动停止；到达上限也会强制停止并恢复。",
-                                         "Runs until stopped; the cap force-stops and restores.")
+                                         "Runs until you stop it, and stops and restores at the safety limit.")
                     )
                 }
 
@@ -336,7 +336,7 @@ struct HeadlightStrobeView: View {
                     step: 10,
                     majorEvery: 5,
                     caption: L10n.t("开/关之间的半周期，随「保存参数」一起写入设备。",
-                                     "Half-period between on/off, written with Save settings.")
+                                     "Time between on and off. Saved to the device with Save settings.")
                 )
                 Picker(selection: $triggerSource) {
                     Text(L10n.t("App 按钮", "App button")).tag(0)
@@ -383,7 +383,7 @@ struct HeadlightStrobeView: View {
                 // 不再垫灰底。启用时是实心蓝玻璃，两种状态区分依然明显。
                 .opacity(saveDisabled ? 0.7 : 1)
                 .accessibilityHint(L10n.t("保存闪烁次数、间隔与触发入口",
-                                          "Saves flashes, interval and trigger source"))
+                                          "Saves the flash count, interval and trigger source"))
 
                 Button {
                     resetToSaved()
@@ -459,7 +459,7 @@ struct HeadlightStrobeView: View {
         switch ending {
         case .count:
             return L10n.t("将闪烁 \(count) 次，间隔 \(intervalMs) ms，结束后恢复触发前的灯光状态。",
-                          "\(count) flashes at \(intervalMs) ms, then restore the previous light state.")
+                          "Flashes \(count) times every \(intervalMs) ms, then restores the lights.")
         case .duration:
             return L10n.t("将在 \(durationSec) s 内按 \(intervalMs) ms 间隔闪烁，到点自动停止并恢复。",
                           "Flashes for \(durationSec) s at \(intervalMs) ms, then stops and restores.")
@@ -472,7 +472,7 @@ struct HeadlightStrobeView: View {
     @ViewBuilder
     private var statusSection: some View {
         Section {
-            LabeledContent(L10n.t("结束方式", "Ending"), value: runModeText)
+            LabeledContent(L10n.t("结束方式", "Stop mode"), value: runModeText)
 
             LabeledContent(L10n.t("进度", "Progress")) {
                 Text(progressText).monospacedDigit()
@@ -483,7 +483,7 @@ struct HeadlightStrobeView: View {
             }
 
             if let tx = stats?["txOk"]?.intValue, let fail = stats?["txFail"]?.intValue {
-                LabeledContent(L10n.t("发送 / 失败", "TX / fail")) {
+                LabeledContent(L10n.t("发送 / 失败", "Sent / failed")) {
                     Text("\(tx) / \(fail)").monospacedDigit()
                 }
             }
@@ -503,7 +503,7 @@ struct HeadlightStrobeView: View {
                     .foregroundStyle(reasonTone(blockReason))
             }
         } header: {
-            Text(L10n.t("运行状态", "Runtime"))
+            Text(L10n.t("运行状态", "Status"))
         } footer: {
             Text(L10n.t("0x249 高灯 PULL/IDLE；爆闪期间暂停其他 0x249 注入，结束后自动解除。",
                         "0x249 high-beam PULL/IDLE. Other 0x249 injections are paused while active."))
@@ -547,12 +547,12 @@ struct HeadlightStrobeView: View {
     private func reasonText(_ raw: String) -> String {
         switch raw {
         case "ALREADY_ACTIVE": return L10n.t("正在爆闪，不能重复触发", "Already active")
-        case "NO_STOCK_TEMPLATE": return L10n.t("尚未捕获 0x249 原始帧，请先让车辆上报一次拨杆状态", "No stock 0x249 template captured yet")
-        case "STALKLESS_UNSUPPORTED": return L10n.t("当前车型为无拨杆版本，暂不支持", "Stalkless variant is not supported")
-        case "TURN_SIGNAL_ACTIVE": return L10n.t("转向灯注入进行中，请稍后再试", "Turn-signal injection is active")
+        case "NO_STOCK_TEMPLATE": return L10n.t("尚未捕获 0x249 原始帧，请先让车辆上报一次拨杆状态", "No stock 0x249 frame yet. Move the stalk once so the car reports it.")
+        case "STALKLESS_UNSUPPORTED": return L10n.t("当前车型为无拨杆版本，暂不支持", "Not supported on stalkless cars")
+        case "TURN_SIGNAL_ACTIVE": return L10n.t("转向灯注入进行中，请稍后再试", "A turn signal injection is running. Try again shortly.")
         case "SOURCE_MISMATCH": return L10n.t("触发入口与配置不一致", "Trigger source mismatch")
         case "SEND_FAILED": return L10n.t("CAN 发送失败，已停止并恢复", "CAN send failed; stopped and restored")
-        case "CAN_EPOCH_CHANGED": return L10n.t("CAN 总线已恢复/重启，爆闪已停止", "CAN bus epoch changed; strobe stopped")
+        case "CAN_EPOCH_CHANGED": return L10n.t("CAN 总线已恢复/重启，爆闪已停止", "The CAN bus restarted, so the strobe stopped")
         case "USER_STOP": return L10n.t("已手动停止", "Stopped by user")
         case "COMPLETE": return L10n.t("已完成并恢复", "Completed and restored")
         default: return raw
@@ -588,7 +588,7 @@ struct HeadlightStrobeView: View {
         do {
             let value = try await environment.api.get(P4Route.headlightStrobeConfig)
             guard let object = value.objectValue else {
-                throw P4APIError(message: L10n.t("固件返回了无效配置", "Invalid config response"))
+                throw P4APIError(message: L10n.t("固件返回了无效配置", "The firmware returned an invalid configuration"))
             }
             if let c = object["count"]?.intValue { count = Int(c) }
             if let i = object["intervalMs"]?.intValue { intervalMs = Int(i) }

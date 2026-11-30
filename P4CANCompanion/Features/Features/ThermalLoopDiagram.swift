@@ -6,10 +6,10 @@ import SwiftUI
 struct ThermalLoopDiagram: View, Equatable {
     let state: ThermalLoopState
     /// 界面语言：切换语言后标签需要重绘
-    let english: Bool
+    let language: AppLanguage
 
     nonisolated static func == (lhs: ThermalLoopDiagram, rhs: ThermalLoopDiagram) -> Bool {
-        lhs.state == rhs.state && lhs.english == rhs.english
+        lhs.state == rhs.state && lhs.language == rhs.language
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

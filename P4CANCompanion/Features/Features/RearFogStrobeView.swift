@@ -101,13 +101,13 @@ struct RearFogStrobeView: View {
             Section {
                 // 顶部圆环下方已有「待机 / 爆闪中」胶囊，这里不再重复状态行。
                 LabeledContent(L10n.t("间隔", "Interval"), value: "\(intervalMs) ms")
-                LabeledContent(L10n.t("发送 / 失败", "TX / fail"),
+                LabeledContent(L10n.t("发送 / 失败", "Sent / failed"),
                                value: "\(object["txOk"]?.intValue ?? 0) / \(object["txFail"]?.intValue ?? 0)")
-                LabeledContent(L10n.t("触发前后雾灯", "Fog before start"),
+                LabeledContent(L10n.t("触发前后雾灯", "Fog light before start"),
                                value: (object["stockFogOn"]?.boolValue ?? false)
                                    ? L10n.t("开", "On") : L10n.t("关", "Off"))
                 if !isActive {
-                    LabeledContent(L10n.t("上次结束", "Last stop"), value: stopReasonText)
+                    LabeledContent(L10n.t("上次结束", "Last stop reason"), value: stopReasonText)
                 }
                 if let age = environment.endpointAge(P4Route.rearFogStrobeStats) {
                     LabeledContent(L10n.t("数据", "Data"), value: freshnessText(age))
@@ -235,7 +235,7 @@ struct RearFogStrobeView: View {
             environment.storeEndpoint(P4Route.rearFogStrobeStats, value)
             Haptics.success()
         } else {
-            errorText = L10n.t("停止请求发送失败，请重试。", "Failed to send the stop request.")
+            errorText = L10n.t("停止请求发送失败，请重试。", "Could not send the stop request. Try again.")
             Haptics.error()
         }
         busy = false

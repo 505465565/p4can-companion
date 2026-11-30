@@ -153,14 +153,14 @@ private struct DashboardStaleBanner: View {
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.primary)
                     if let date = environment.cachedAt ?? environment.lastUpdated {
-                        Text(L10n.t("数据时间 \(date.formatted(date: .abbreviated, time: .standard)) · 恢复连接后自动刷新", "Data from \(date.formatted(date: .abbreviated, time: .standard)) · refreshes when reconnected"))
+                        Text(L10n.t("数据时间 \(L10n.dateTime(date)) · 恢复连接后自动刷新", "Data from \(L10n.dateTime(date)) · refreshes when reconnected"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
                 Button(action: onShowGuide) {
-                    Text(L10n.t("排查", "Fix"))
+                    Text(L10n.t("排查", "Troubleshoot"))
                         .font(.caption.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
@@ -334,7 +334,7 @@ private struct DashboardSyncTimeLabel: View {
 
     private var updatedText: String {
         guard let date = environment.lastUpdated else { return L10n.t("尚未同步", "Not synced yet") }
-        let time = date.formatted(date: .omitted, time: .standard)
+        let time = L10n.dateTime(date, date: .omitted)
         return L10n.t("已同步 · \(time)", "Synced · \(time)")
     }
 }
@@ -588,7 +588,7 @@ private struct DashboardCanBusCard: View {
         let buses = environment.canBuses
         Card(title: L10n.t("CAN 总线", "CAN buses"), systemImage: "cable.connector", tint: P4Palette.teal) {
             if buses.isEmpty {
-                Text(L10n.t("快照 cantraffic 组尚未返回，请在「全部数据」查看 /api/snapshot。", "The cantraffic group has not returned yet; check /api/snapshot under All data."))
+                Text(L10n.t("快照 cantraffic 组尚未返回，请在「全部数据」查看 /api/snapshot。", "Bus traffic hasn't arrived yet. Check /api/snapshot in All Data."))
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
                 let tone = DashboardBuses.tone(buses)
@@ -614,7 +614,7 @@ private struct DashboardCanBusCard: View {
                     if totalRxCount(buses) > 0 {
                         Divider().opacity(0.6)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("接收帧占比").font(.caption2).foregroundStyle(.secondary)
+                            Text(L10n.t("接收帧占比", "RX share by bus")).font(.caption2).foregroundStyle(.secondary)
                             RatioBar(segments: rxSegments(buses))
                         }
                     }
@@ -726,23 +726,23 @@ private struct DashboardTrendCard: View {
         let samples = environment.trendSamples
         Card(title: L10n.t("扭矩趋势 · 近 3 分钟", "Torque trend · last 3 min"), systemImage: "chart.xyaxis.line", tint: P4Palette.orange) {
             if samples.count < 2 {
-                Text(L10n.t("等待 NAG 扭矩数据（需车辆唤醒）…", "Waiting for NAG torque (wake the car)…"))
+                Text(L10n.t("等待 NAG 扭矩数据（需车辆唤醒）…", "Waiting for torque data (wake the car)…"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
                 let values = samples.map(\.torqueNm)
                 let average = values.reduce(0, +) / Double(values.count)
                 HStack(spacing: Theme.spacing(2)) {
-                    trendStat("当前", value: values.last, tone: .info)
-                    trendStat("峰值", value: values.max(), tone: .warn)
-                    trendStat("均值", value: average, tone: .neutral)
+                    trendStat(L10n.t("当前", "Now"), value: values.last, tone: .info)
+                    trendStat(L10n.t("峰值", "Peak"), value: values.max(), tone: .warn)
+                    trendStat(L10n.t("均值", "Average"), value: average, tone: .neutral)
                 }
 
                 Chart {
                     ForEach(samples) { sample in
                         AreaMark(
-                            x: .value("时间", sample.date),
-                            y: .value("扭矩", sample.torqueNm)
+                            x: .value(L10n.t("时间", "Time"), sample.date),
+                            y: .value(L10n.t("扭矩", "Torque"), sample.torqueNm)
                         )
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(
@@ -753,13 +753,13 @@ private struct DashboardTrendCard: View {
                             )
                         )
                         LineMark(
-                            x: .value("时间", sample.date),
-                            y: .value("扭矩", sample.torqueNm)
+                            x: .value(L10n.t("时间", "Time"), sample.date),
+                            y: .value(L10n.t("扭矩", "Torque"), sample.torqueNm)
                         )
                         .interpolationMethod(.catmullRom)
                         .foregroundStyle(Color.p4Info)
                     }
-                    RuleMark(y: .value("均值", average))
+                    RuleMark(y: .value(L10n.t("均值", "Average"), average))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .foregroundStyle(Color.secondary.opacity(0.5))
                 }
@@ -903,7 +903,7 @@ private struct DashboardBluetoothCard: View {
                 bluetoothStat(title: L10n.t("已连接", "Connected"), value: s3xy?["connectedCount"]?.intValue.map(String.init) ?? "—")
                 Spacer(minLength: 0)
             }
-            Text("在「蓝牙」标签页完成扫描、配对与动作绑定")
+            Text(L10n.t("在「蓝牙」标签页完成扫描、配对与动作绑定", "Scan, pair and assign actions in the Bluetooth tab."))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -940,7 +940,7 @@ private struct DashboardOTACard: View {
                 HStack {
                     StatusChip(text: L10n.t("空闲", "Idle"), systemImage: "checkmark.circle", tone: .neutral)
                     Spacer()
-                    Text("在「系统」页上传 .ino.bin").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.t("在「系统」页上传 .ino.bin", "Upload an .ino.bin in Settings")).font(.caption).foregroundStyle(.secondary)
                 }
                 // `error` 是字符串（失败原因），不是布尔；按非空判断，否则失败态永远不显示。
                 if let message = environment.otaStatus?["error"]?.stringValue, !message.isEmpty {
@@ -982,7 +982,7 @@ private struct DashboardLiveActivityCard: View {
                 set: { environment.setLiveActivity($0) }
             )) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("显示实时状态").font(.subheadline)
+                    Text(L10n.t("显示实时状态", "Show Live Activity")).font(.subheadline)
                     Text(L10n.t("总线在线情况 + 挡位 + NAG / Blink / TLSSC", "Bus status + gear + NAG / Blink / TLSSC"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)

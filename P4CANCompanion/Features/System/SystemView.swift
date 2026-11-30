@@ -90,7 +90,7 @@ struct SystemView: View {
                 ),
                 titleVisibility: .visible
             ) {
-                Button(L10n.t("我已知晓，仍然开启", "I understand — enable"), role: .destructive) {
+                Button(L10n.t("我已知晓，仍然开启", "I Understand, Turn On"), role: .destructive) {
                     if let toggle = dangerToggle { Task { await toggle.enable() } }
                     dangerToggle = nil
                 }
@@ -250,7 +250,7 @@ private struct ProfileSection: View {
                                 .background(Color.p4Tile, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(L10n.t("车型配置 · 开机锁定", "Vehicle profile · locked at boot"))
+                                Text(L10n.t("车型配置 · 开机锁定", "Vehicle profile · set at boot"))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                 Text(model)
@@ -278,7 +278,7 @@ private struct ProfileSection: View {
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(L10n.t("车型 \(model)，点击查看配置详情",
-                                               "Vehicle \(model), open profile details"))
+                                               "Vehicle \(model). Tap for profile details."))
                 }
             } else {
                 progressRow
@@ -411,7 +411,7 @@ private struct SystemSection: View {
                 FirmwareUpdateView()
             } label: {
                 IconRow(title: L10n.t("固件升级", "Firmware Update"),
-                        subtitle: L10n.t("上传应用 .bin 文件", "Install an application .bin file"),
+                        subtitle: L10n.t("上传应用 .bin 文件", "Install an app .bin file"),
                         systemImage: "arrow.down.circle.fill",
                         tint: P4Palette.cyan)
             }
@@ -714,8 +714,8 @@ private struct AppSection: View {
         } header: {
             Text(L10n.t("App", "App"))
         } footer: {
-            Text(L10n.t("语言切换立即生效，英文采用固件网页的原始措辞。蓝牙标签由「功能 → S3XY」开关控制：打开即显示，关闭即隐藏。",
-                        "Language changes apply immediately. The Bluetooth tab follows the S3XY switch in Features: on shows it, off hides it."))
+            Text(L10n.t("语言默认跟随系统，也可以在这里单独选择，切换后立即生效。蓝牙标签由「功能 → S3XY」开关控制：打开即显示，关闭即隐藏。",
+                        "The language follows your iPhone by default. Pick one here to override it; the change applies right away. The Bluetooth tab follows the S3XY switch in Features."))
         }
         .sheet(isPresented: $showsGuide) { ConnectionGuideView() }
     }

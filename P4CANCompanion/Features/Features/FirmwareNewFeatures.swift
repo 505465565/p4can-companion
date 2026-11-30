@@ -64,8 +64,8 @@ struct PreheatView: View {
         if object["batteryWarm"]?.boolValue == true { return L10n.t("电池已暖", "Battery warm") }
         guard object["active"]?.boolValue == true else {
             if let reason = object["autoOffReason"]?.stringValue, reason != "NONE" {
-                return reason == "TARGET_REACHED" ? L10n.t("已达目标自动关闭", "Auto-off: target reached")
-                                                   : L10n.t("自动关闭：\(reason)", "Auto-off: \(reason)")
+                return reason == "TARGET_REACHED" ? L10n.t("已达目标自动关闭", "Turned off at target")
+                                                   : L10n.t("自动关闭：\(reason)", "Turned off: \(reason)")
             }
             return L10n.t("关闭", "Off")
         }
@@ -75,7 +75,7 @@ struct PreheatView: View {
         }
         let txOk = object["txOk"]?.intValue ?? 0
         let txFail = object["txFail"]?.intValue ?? 0
-        if txOk == 0 && txFail > 0 { return L10n.t("发送失败", "No TX") }
+        if txOk == 0 && txFail > 0 { return L10n.t("发送失败", "Send failed") }
         return L10n.t("加热中", "Heating")
     }
 
@@ -136,7 +136,7 @@ struct PreheatView: View {
                        }))
                     .disabled(!supported || busy)
 
-                Picker(L10n.t("目标温度", "Target"), selection: Binding(
+                Picker(L10n.t("目标温度", "Target temperature"), selection: Binding(
                     get: { Int(targetC.rounded()) },
                     set: { value in Task { await setTarget(Double(value)) } }
                 )) {
@@ -152,7 +152,7 @@ struct PreheatView: View {
 
             Section {
                 LabeledContent("BMS", value: bmsText)
-                optionalRow(L10n.t("定子加热功率", "Stator heat"),
+                optionalRow(L10n.t("定子加热功率", "Stator heating power"),
                             seen("statorFrontSeen") || seen("statorRearSeen")
                                 ? value("statorHeatKw", digits: 2, unit: "kW") : nil,
                             detail: statorDetail)
@@ -164,11 +164,11 @@ struct PreheatView: View {
                             seen("coolantSeen") ? value("coolantFlowLpm", unit: "L/min") : nil)
                 optionalRow(L10n.t("BMS 需求流量", "BMS flow request"),
                             seen("ptFlowReqSeen") ? value("ptFlowReqLpm", digits: 2, unit: "L/min") : nil)
-                optionalRow(L10n.t("电芯目标温度", "Cell target"),
+                optionalRow(L10n.t("电芯目标温度", "Cell target temperature"),
                             seen("ptCellTargetSeen") ? value("ptCellTargetC", unit: "°C") : nil)
                 optionalRow(L10n.t("最高电池温度", "Max pack temperature"),
                             seen("ptMaxPackSeen") ? value("ptMaxPackC", unit: "°C") : nil)
-                optionalRow(L10n.t("环境温度", "Ambient"),
+                optionalRow(L10n.t("环境温度", "Ambient temperature"),
                             seen("ptAmbientSeen") ? value("ptAmbientC", unit: "°C") : nil)
                 if seen("bmsSeen") {
                     LabeledContent(L10n.t("保温请求", "Keep-warm request"),
@@ -179,7 +179,7 @@ struct PreheatView: View {
             }
 
             Section {
-                ThermalLoopDiagram(state: thermalState, english: L10n.isEnglish)
+                ThermalLoopDiagram(state: thermalState, language: L10n.resolved)
                     .equatable()
                     .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
             } header: {
@@ -199,7 +199,7 @@ struct PreheatView: View {
             }
 
             Section {
-                LabeledContent(L10n.t("发送 / 失败", "TX / fail")) {
+                LabeledContent(L10n.t("发送 / 失败", "Sent / failed")) {
                     Text("\(object["txOk"]?.intValue ?? 0) / \(object["txFail"]?.intValue ?? 0)").monospacedDigit()
                 }
                 if object["replyTx"] != nil {
@@ -219,9 +219,9 @@ struct PreheatView: View {
                     LabeledContent(L10n.t("自动关闭次数", "Auto-off count")) { Text("\(count)").monospacedDigit() }
                 }
                 if let skip = object["lastSkipReason"]?.stringValue, !skip.isEmpty, skip != "NONE" {
-                    LabeledContent(L10n.t("最近跳过原因", "Last skip"), value: skip)
+                    LabeledContent(L10n.t("最近跳过原因", "Last skip reason"), value: skip)
                 }
-                LabeledContent(L10n.t("车型帧", "Trip frame"), value: object["tripId"]?.stringValue ?? "—")
+                LabeledContent(L10n.t("行程 ID", "Trip ID"), value: object["tripId"]?.stringValue ?? "—")
             } header: {
                 Text(L10n.t("注入", "Injection"))
             }
@@ -242,7 +242,7 @@ struct PreheatView: View {
         VStack(alignment: .leading, spacing: Theme.spacing(1.5)) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("电池平均温度", "Pack average"))
+                    Text(L10n.t("电池平均温度", "Average pack temperature"))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
@@ -408,7 +408,7 @@ struct FSDInjectionView: View {
                     (L10n.t("状态", "State"), statusText),
                     (L10n.t("CHASSIS 原始值", "CHASSIS stock"),
                      object["mux0Fresh"]?.boolValue == true ? (object["stock1"]?.stringValue ?? "—") : "—"),
-                    (L10n.t("发送 / 失败", "TX / fail"),
+                    (L10n.t("发送 / 失败", "Sent / failed"),
                      "\(object["txOk"]?.intValue ?? 0) / \(object["txFail"]?.intValue ?? 0)"),
                 ])
             }
@@ -641,7 +641,7 @@ struct ServiceModeView: View {
                 Section {
                     FWStatusRows(rows: replayRows)
                 } header: {
-                    Text(L10n.t("重启修复自检", "Anti-restart self-check"))
+                    Text(L10n.t("重启修复自检", "Restart fix self-check"))
                 } footer: {
                     Text(L10n.t("开启 TLSSC 恢复、让车发过一次 0x331 后，下次上电的前 60 秒应看到补发帧数与成功数增长；车自己开始发 0x331 后会提前让位。",
                                 "With TLSSC Restore on and one 0x331 seen, the next power-up should show burst/replayOk rising within the first 60 s; it yields early once the car sends its own 0x331."))
@@ -664,7 +664,7 @@ struct ServiceModeView: View {
 
                 Section(L10n.t("EAP 补发状态", "EAP replay")) {
                     FWStatusRows(rows: [
-                        (L10n.t("前提", "Prereq"), eapNr["prereq"]?.boolValue == true ? L10n.t("已满足", "Ready") : L10n.t("需开启恢复帧", "Enable restore")),
+                        (L10n.t("前提", "Prerequisite"), eapNr["prereq"]?.boolValue == true ? L10n.t("已满足", "Ready") : L10n.t("需开启恢复帧", "Turn on restore frames")),
                         (L10n.t("缓存", "Cache"), eapNr["cacheValid"]?.boolValue == true ? (eapNr["cacheHex"]?.stringValue ?? "—") : "—"),
                         (L10n.t("车端 0x331", "Stock 0x331"), "\(eapNr["stockRx"]?.intValue ?? 0)"),
                         (L10n.t("补发 / 成功 / 失败 / 让位", "Burst / ok / fail / busy"),
@@ -690,7 +690,7 @@ struct ServiceModeView: View {
             Button(L10n.t("进入", "Enter"), role: .destructive) { Task { await enter() } }
             Button(L10n.t("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.t("车辆需在驻车状态，进入后还要在车机屏幕上确认。", "Park the car first; you still confirm on the vehicle screen."))
+            Text(L10n.t("车辆需在驻车状态，进入后还要在车机屏幕上确认。", "Park the car first, then confirm on the car's screen."))
         }
         .task { await poll() }
     }
@@ -698,7 +698,7 @@ struct ServiceModeView: View {
     private var replayRows: [(String, String)] {
         [
             (L10n.t("缓存帧", "Cached frame"), replayCacheValid ? replayCacheHex : L10n.t("未捕获", "Not captured")),
-            (L10n.t("已写入 NVS", "Persisted"), replayPersisted ? L10n.t("是", "Yes") : L10n.t("否", "No")),
+            (L10n.t("已写入 NVS", "Saved to NVS"), replayPersisted ? L10n.t("是", "Yes") : L10n.t("否", "No")),
             (L10n.t("补发 成功 / 失败 / 让位 / 跳过", "Replay ok / fail / busy / skip"),
              "\(object["replayOk"]?.intValue ?? 0) / \(object["replayFail"]?.intValue ?? 0) / \(object["replayBusy"]?.intValue ?? 0) / \(object["replaySkip"]?.intValue ?? 0)"),
             (L10n.t("补发帧数", "Burst frames"), "\(object["burst"]?.intValue ?? 0)"),
@@ -886,11 +886,11 @@ struct SmartShiftView: View {
                     (L10n.t("候选 / 来源", "Candidate / source"),
                      "\(object["prearm"]?.objectValue?["candidate"]?.stringValue ?? object["target"]?.stringValue ?? "NONE") / \(object["prearm"]?.objectValue?["source"]?.stringValue ?? object["source"]?.stringValue ?? "NONE")"),
                     (L10n.t("原因", "Reason"), object["reason"]?.stringValue ?? "—"),
-                    (L10n.t("发送 / 确认 / 失败", "Sends / confirm / fail"),
+                    (L10n.t("发送 / 确认 / 失败", "Sent / confirmed / failed"),
                      "\(object["engine"]?.objectValue?["sends"]?.intValue ?? 0) / \(object["engine"]?.objectValue?["confirmations"]?.intValue ?? 0) / \(object["engine"]?.objectValue?["failures"]?.intValue ?? 0)"),
                     (L10n.t("模板", "Templates"),
                      "V12 \((object["templates"]?.objectValue?["v12"]?.objectValue?["ready"]?.boolValue ?? false) ? "READY" : "WAIT") · V13/14 \((object["templates"]?.objectValue?["v13V14"]?.objectValue?["ready"]?.boolValue ?? false) ? "READY" : "WAIT")"),
-                    (L10n.t("车型支持", "Profile"), supported ? L10n.t("是", "Yes") : L10n.t("否", "No")),
+                    (L10n.t("车型支持", "Profile support"), supported ? L10n.t("是", "Yes") : L10n.t("否", "No")),
                 ])
             }
         }
@@ -997,7 +997,7 @@ struct R79TimingView: View {
         List {
             Section {
                 HStack {
-                    Button(L10n.t("开始录制", "Start")) { Task { await action("start") } }
+                    Button(L10n.t("开始录制", "Start recording")) { Task { await action("start") } }
                         .buttonStyle(.borderedProminent)
                         .disabled(busy || active || !ready || exporting)
                     Spacer()
@@ -1334,7 +1334,7 @@ struct LightingFeaturesView: View {
                     (L10n.t("拨杆车型", "Stalk profile"), stalkSupported ? L10n.t("是", "Yes") : L10n.t("否", "No")),
                     (L10n.t("前大灯爆闪运行", "High beam strobe"), highBeamRunning ? L10n.t("运行中", "Running") : L10n.t("—", "—")),
                     (L10n.t("后雾灯爆闪运行", "Rear fog strobe"), rearFogRunning ? L10n.t("运行中", "Running") : L10n.t("—", "—")),
-                    (L10n.t("发送 / 失败", "TX / fail"),
+                    (L10n.t("发送 / 失败", "Sent / failed"),
                      "\(object["txOk"]?.intValue ?? 0) / \(object["txFail"]?.intValue ?? 0)"),
                 ])
             }

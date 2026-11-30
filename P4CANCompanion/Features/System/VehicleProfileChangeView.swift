@@ -135,7 +135,7 @@ struct VehicleProfileChangeView: View {
 
             if needsTurnChoice {
                 Section {
-                    Picker(L10n.t("拨杆类型", "Turn signal"), selection: $turn) {
+                    Picker(L10n.t("拨杆类型", "Stalk type"), selection: $turn) {
                         Text("STALK · 0x249").tag(1)
                         Text("STALKLESS · 0x3C2").tag(2)
                     }
@@ -145,7 +145,7 @@ struct VehicleProfileChangeView: View {
                     Text(L10n.t("转向灯传输", "Turn signal transport"))
                 } footer: {
                     Text(L10n.t("Model 3 Highland 必须选择与实际车辆一致的拨杆类型，否则转向灯与变道功能会异常。",
-                                "Model 3 Highland requires the turn-signal variant that matches the car."))
+                                "On Model 3 Highland, pick the stalk type your car actually has, or turn signals and lane changes will misbehave."))
                 }
             }
 
@@ -191,7 +191,7 @@ struct VehicleProfileChangeView: View {
                     confirms = true
                 } label: {
                     if confirming {
-                        Label(L10n.t("正在确认设备重启…", "Waiting for the device…"), systemImage: "hourglass")
+                        Label(L10n.t("正在确认设备重启…", "Waiting for the device to restart…"), systemImage: "hourglass")
                     } else if saving {
                         Label(L10n.t("正在保存…", "Saving…"), systemImage: "hourglass")
                     } else {
@@ -247,7 +247,7 @@ struct VehicleProfileChangeView: View {
             ? (turn == 2 ? "STALKLESS · 0x3C2" : "STALK · 0x249")
             : "STALK · 0x249"
         return L10n.t("车型：\(vehicle)\n拓扑：\(topology)\n拨杆：\(turnText)\n\n保存后设备立即重启。",
-                      "Vehicle: \(vehicle)\nTopology: \(topology)\nTurn: \(turnText)\n\n\(environment.deviceName) reboots immediately after saving.")
+                      "Vehicle: \(vehicle)\nTopology: \(topology)\nStalk: \(turnText)\n\n\(environment.deviceName) reboots immediately after saving.")
     }
 
     private func loadCurrent() {
@@ -298,7 +298,7 @@ struct VehicleProfileChangeView: View {
         do {
             let result = try await environment.api.post(P4Route.profileSelect, query: query)
             guard result.objectValue?["ok"]?.boolValue != false else {
-                throw P4APIError(message: result.objectValue?["error"]?.stringValue ?? "保存失败")
+                throw P4APIError(message: result.objectValue?["error"]?.stringValue ?? L10n.t("保存失败", "Save failed"))
             }
             await environment.refreshProfile()
             Haptics.success()

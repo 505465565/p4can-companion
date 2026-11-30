@@ -95,7 +95,7 @@ struct FirmwareUpdateView: View {
                             .textSelection(.enabled)
                     }
                     if let last = lastPackage, last.sha256 == pickedSHA {
-                        StatusChip(text: L10n.t("与上次刷写相同", "Same as last flash"), tone: .info)
+                        StatusChip(text: L10n.t("与上次刷写相同", "Same as the last flash"), tone: .info)
                     }
                 }
                 Button {
@@ -135,13 +135,13 @@ struct FirmwareUpdateView: View {
                     }
                     LabeledContent(L10n.t("大小", "Size"), value: last.sizeText)
                     LabeledContent(L10n.t("刷写时间", "Flashed at"),
-                                   value: last.flashedAt.formatted(date: .abbreviated, time: .shortened))
+                                   value: L10n.dateTime(last.flashedAt, time: .shortened))
                     LabeledContent(L10n.t("当时固件", "Firmware then"), value: last.deviceFirmware)
                 } header: {
                     Text(L10n.t("上次刷写", "Last flash"))
                 } footer: {
                     Text(L10n.t("刷写前先核对 SHA-256 前 12 位，能避免刷错包（同版本不同改动时尤其有用）。",
-                                "Compare the first 12 hex chars before flashing to avoid picking the wrong build."))
+                                "Check the first 12 characters of the SHA-256 before flashing so you don't install the wrong build."))
                 }
             }
         }

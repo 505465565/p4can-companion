@@ -18,7 +18,7 @@ struct CanActivityWidget: Widget {
                 .activitySystemActionForegroundColor(Color.primary)
         } dynamicIsland: { context in
             let state = context.state
-            let text = Copy(english: state.english ?? false)
+            let text = Copy(language: state.language)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -67,7 +67,7 @@ struct LockScreenView: View {
     let deviceName: String
     let isStale: Bool
 
-    private var text: Copy { Copy(english: state.english ?? false) }
+    private var text: Copy { Copy(language: state.language) }
 
     var body: some View {
         VStack(spacing: 7) {
@@ -111,19 +111,33 @@ struct LockScreenView: View {
 
 // MARK: - 组件
 
-/// 中英文案：Widget 扩展拿不到 App 的语言设置，由 App 随状态传入。
+/// 简体、繁体、英文文案：Widget 扩展拿不到 App 的语言设置，由 App 随状态传入。
+/// 文案条数少，繁体直接手写，不引入 App 里的转换表。
 struct Copy {
-    let english: Bool
-    func t(_ zh: String, _ en: String) -> String { english ? en : zh }
+    let language: String?
+    func t(_ zh: String, _ hant: String, _ en: String) -> String {
+        switch language {
+        case "en": return en
+        case "zh-Hant": return hant
+        default: return zh
+        }
+    }
 
-    var stale: String { t("数据已过期，打开 App 刷新", "Stale. Open the app to refresh") }
-    var battery: String { t("电量", "Battery") }
-    var range: String { t("续航", "Range") }
-    var torque: String { t("扭矩", "Torque") }
-    var active: String { t("激活", "On") }
-    var inactive: String { t("未激活", "Off") }
-    var blink: String { t("爆闪", "Strobe") }
-    func buses(_ online: Int, _ total: Int) -> String { t("总线 \(online)/\(total)", "Bus \(online)/\(total)") }
+    var stale: String { t("数据已过期，打开 App 刷新", "資料已過期，打開 App 重新整理", "Out of date. Open the app to refresh.") }
+    var battery: String { t("电量", "電量", "Battery") }
+    var range: String { t("续航", "續航", "Range") }
+    var torque: String { t("扭矩", "扭矩", "Torque") }
+    var active: String { t("已激活", "啟用中", "On") }
+    var inactive: String { t("未激活", "未啟用", "Off") }
+    var blink: String { t("爆闪", "爆閃", "Strobe") }
+    var offline: String { t("离线", "離線", "Offline") }
+    var on: String { t("开", "開", "on") }
+    var off: String { t("关", "關", "off") }
+    func buses(_ online: Int, _ total: Int) -> String { t("总线 \(online)/\(total)", "匯流排 \(online)/\(total)", "CAN \(online)/\(total)") }
+    func gear(_ value: String?) -> String {
+        guard let value else { return t("挡位未知", "檔位未知", "Gear unknown") }
+        return t("挡位 \(value)", "檔位 \(value)", "Gear \(value)")
+    }
 }
 
 /// 挡位徽章：P 灰、R 橙、N 蓝、D 绿；没有挡位信号时显示短横。
@@ -140,7 +154,7 @@ struct GearBadge: View {
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(gearTint(gear), in: Circle())
-            .accessibilityLabel(value.map { text.t("挡位 \($0)", "Gear \($0)") } ?? text.t("挡位未知", "Gear unknown"))
+            .accessibilityLabel(text.gear(value))
     }
 }
 
@@ -284,7 +298,7 @@ struct BusPill: View {
     }
 
     private var rateText: String {
-        guard bus.online else { return text.t("离线", "Off") }
+        guard bus.online else { return text.offline }
         guard let rate = bus.rxPerSecond else { return "" }
         return rate >= 1000 ? String(format: "%.1fk/s", Double(rate) / 1000) : "\(rate)/s"
     }
@@ -314,7 +328,7 @@ struct FeatureRow: View {
         .padding(.vertical, 3)
         .foregroundStyle(on ? Color.accentColor : Color.secondary)
         .background((on ? Color.accentColor : Color.secondary).opacity(on ? 0.16 : 0.1), in: Capsule())
-        .accessibilityLabel("\(title) \(on ? text.t("开", "on") : text.t("关", "off"))")
+        .accessibilityLabel("\(title) \(on ? text.on : text.off)")
     }
 }
 

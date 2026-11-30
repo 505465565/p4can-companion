@@ -486,13 +486,13 @@ enum P4KeyLocalization {
         // 英文模式不套中文表：直接显示固件字段名，比半中半英更好读，
         // 也避免为 200+ 个键维护第二张翻译表。
         if L10n.isEnglish { return key }
-        if let mapped = table[key] { return mapped }
+        if let mapped = table[key] { return L10n.chinese(mapped) }
         // can1*/can2*/can3* 统一映射
         for index in 1...3 {
             let prefix = "can\(index)"
             if key.hasPrefix(prefix),
                let suffix = table[String(key.dropFirst(prefix.count))] {
-                return "CAN \(index) \(suffix)"
+                return L10n.chinese("CAN \(index) \(suffix)")
             }
         }
         return key

@@ -111,11 +111,13 @@ struct FeaturesView: View {
             case .module(let module):
                 return module.title.lowercased().contains(needle)
                     || module.summary.lowercased().contains(needle)
+                    || module.localizedTitle.lowercased().contains(needle)
+                    || module.localizedSummary.lowercased().contains(needle)
                     || module.titleEN.lowercased().contains(needle)
                     || module.summaryEN.lowercased().contains(needle)
                     || module.id.lowercased().contains(needle)
             case .s3xy:
-                return ["s3xy", "button", "按键", "蓝牙", "bluetooth"].contains { $0.contains(needle) }
+                return ["s3xy", "button", "按键", "蓝牙", "按鍵", "藍牙", "bluetooth"].contains { $0.contains(needle) }
             }
         }
     }

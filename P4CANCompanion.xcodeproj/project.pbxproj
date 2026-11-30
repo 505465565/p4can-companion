@@ -152,6 +152,12 @@
 			};
 			buildConfigurationList = 7D2C0000000000000000000B;
 			developmentRegion = "zh-Hans";
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+				"zh-Hant",
+			);
 			mainGroup = 7D2C00000000000000000002;
 			targets = (
 				7D2C00000000000000000007 /* P4CANCompanion */,

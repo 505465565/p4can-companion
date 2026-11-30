@@ -68,10 +68,10 @@ struct FeatureDetailView: View {
 
     private var captureStateText: String {
         switch captureObject?["state"]?.stringValue {
-        case "CAPTURING": return L10n.t("录制中", "Capturing")
+        case "CAPTURING": return L10n.t("录制中", "Recording")
         case "PAUSED": return L10n.t("已暂停", "Paused")
         case "FULL": return L10n.t("缓冲区已满", "Buffer full")
-        case "ERROR": return L10n.t("初始化失败", "Init failed")
+        case "ERROR": return L10n.t("初始化失败", "Initialization failed")
         case "READY": return L10n.t("就绪", "Ready")
         default: return "—"
         }
@@ -126,7 +126,7 @@ struct FeatureDetailView: View {
                     }
                 } footer: {
                     Text(L10n.t("爆闪会实际控制远光灯；请只在安全环境使用，并确认周围没有对向车辆。",
-                                "The strobe actually controls the high beams. Use it only in a safe environment."))
+                                "The strobe really flashes the high beams. Use it only somewhere safe with no oncoming traffic."))
                 }
             }
 
@@ -137,12 +137,12 @@ struct FeatureDetailView: View {
                     } label: {
                         NavRow(icon: "timer",
                                title: L10n.t("开始 / 停止爆闪", "Start / stop strobe"),
-                               subtitle: L10n.t("单次最长 30 秒 · 显示剩余时间", "Up to 30 s · live countdown"),
+                               subtitle: L10n.t("单次最长 30 秒 · 显示剩余时间", "Up to 30 s · shows time left"),
                                tint: P4Palette.red)
                     }
                 } footer: {
                     Text(L10n.t("通过 0x273 的后雾灯位实现；需要车辆上电且能收到整车 0x273。",
-                                "Driven by the rear-fog bit in 0x273; the car must be powered and sending 0x273."))
+                                "Uses the rear fog bit in 0x273. The car must be on and sending 0x273."))
                 }
             }
 
@@ -442,7 +442,7 @@ struct FeatureDetailView: View {
                         }
                     }
                     .disabled(!canWrite || environment.isBusy || pendingWrites.contains(control.id))
-                    .accessibilityLabel(L10n.t("\(control.localizedTitle)，单位\(unit)", "\(control.localizedTitle), unit \(unit)"))
+                    .accessibilityLabel(L10n.t("\(control.localizedTitle)，单位\(unit)", "\(control.localizedTitle), in \(unit)"))
                     if let footnote = control.localizedFootnote {
                         Text(footnote).font(.caption2).foregroundStyle(.secondary)
                     }
@@ -492,7 +492,7 @@ struct FeatureDetailView: View {
 
     private func pairSlider(_ spec: NumberSpec, controlID: String) -> some View {
         HStack {
-            Text(spec.key == "noaStabilizationSeconds" ? L10n.t("NOA 稳定期", "NOA settle") :
+            Text(spec.key == "noaStabilizationSeconds" ? L10n.t("NOA 稳定期", "NOA settle time") :
                  spec.key == "cancelPauseSeconds" ? L10n.t("取消暂停", "Cancel pause") :
                  spec.key == "preMs" ? L10n.t("前置窗口", "Pre window") : L10n.t("后置窗口", "Post window"))
                 .font(.caption)
@@ -513,7 +513,7 @@ struct FeatureDetailView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .accessibilityLabel(L10n.t("\(spec.key)，单位秒", "\(spec.key), seconds"))
+                .accessibilityLabel(L10n.t("\(spec.key)，单位秒", "\(spec.key), in seconds"))
             } else {
                 Slider(
                     value: Binding(
@@ -533,7 +533,7 @@ struct FeatureDetailView: View {
                         sliderEditing.remove(controlID)
                     }
                 }
-                .accessibilityLabel(L10n.t("\(spec.key)，单位\(spec.unit)", "\(spec.key), unit \(spec.unit)"))
+                .accessibilityLabel(L10n.t("\(spec.key)，单位\(spec.unit)", "\(spec.key), in \(spec.unit)"))
                 Text("\(Int(numberValues[spec.key] ?? spec.range.lowerBound)) \(spec.unit)")
                     .font(.caption)
                     .monospacedDigit()
@@ -593,12 +593,12 @@ struct FeatureDetailView: View {
         HStack(alignment: .firstTextBaseline) {
             controlLabel(control)
             Spacer(minLength: Theme.spacing(1))
-            Text(loadFailed == nil ? L10n.t("读取中…", "Reading…") : L10n.t("未获取", "Unavailable"))
+            Text(loadFailed == nil ? L10n.t("读取中…", "Reading…") : L10n.t("未获取", "Not read yet"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(L10n.t("\(control.localizedTitle)，设备未提供状态", "\(control.localizedTitle), no state from device"))
+        .accessibilityLabel(L10n.t("\(control.localizedTitle)，设备未提供状态", "\(control.localizedTitle), not reported by the device"))
     }
 
     // MARK: - 提交
@@ -683,7 +683,7 @@ struct FeatureDetailView: View {
         if environment.toast?.style == .success, after != newValue, after == before {
             environment.toast = P4Toast(
                 message: L10n.t("已提交「\(control.localizedTitle)」，但设备未回读该状态（固件未暴露或未生效）",
-                                 "Sent “\(control.localizedTitle)”, but the device did not report the new state (not exposed or not applied)"),
+                                 "Sent “\(control.localizedTitle)”, but the device did not report the new state. The firmware may not expose or apply it."),
                 style: .info
             )
         }
@@ -789,7 +789,7 @@ struct FeatureDetailView: View {
                 if let maxSegments = object["maxSegments"]?.intValue, maxSegments > 0 {
                     let done = Int(object["completedSegments"]?.intValue
                                    ?? object["segments"]?.intValue ?? 0)
-                    LabeledContent(L10n.t("已捕获段数", "Segments"),
+                    LabeledContent(L10n.t("已捕获段数", "Captured segments"),
                                    value: "\(done) / \(maxSegments)")
                         .font(.subheadline)
                 }
@@ -850,7 +850,7 @@ struct FeatureDetailView: View {
            let ready = object["preSnapshotsReady"]?.intValue,
            let slots = object["preSnapshotSlots"]?.intValue, ready < slots {
             return L10n.t("前置快照未就绪（\(ready)/\(slots)）：先让车辆上电、相关总线在线，否则开始会被拒绝。",
-                          "Pre-snapshots not ready (\(ready)/\(slots)); power the car and bring the bus online first.")
+                          "Pre-snapshots not ready (\(ready)/\(slots)). Power on the car and make sure the bus is online, or the capture will be rejected.")
         }
         if object["state"]?.stringValue == "FULL" {
             return L10n.t("缓冲区已满：先导出 CSV 或重置，再开始新的捕获。",

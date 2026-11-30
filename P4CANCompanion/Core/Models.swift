@@ -228,7 +228,7 @@ struct S3XYScanResult: Identifiable, Hashable, Sendable {
         guard let object = json.objectValue,
               let address = object["address"]?.stringValue, !address.isEmpty else { return nil }
         self.address = address
-        self.name = object["name"]?.stringValue ?? "未知设备"
+        self.name = object["name"]?.stringValue ?? L10n.t("未知设备", "Unknown device")
         self.rssi = object["rssi"]?.intValue.map { Int($0) }
         self.registered = object["registered"]?.boolValue ?? false
     }
@@ -239,27 +239,36 @@ struct S3XYScanResult: Identifiable, Hashable, Sendable {
     }
 }
 
-/// S3XY 设备动作绑定可选项（固件 s3xyActionCode 列表）。
+/// S3XY 设备动作绑定可选项（固件 s3xyActionCode 列表；英文沿用固件网页原文）。
 enum S3XYActionCatalog {
-    static let options: [(code: String, label: String)] = [
-        ("none", "无动作"),
-        ("noa_cancel", "取消 NOA 变道"),
-        ("left_blinker", "左转向灯"),
-        ("right_blinker", "右转向灯"),
-        ("accel_mode_toggle", "加速模式切换"),
-        ("performance_mode", "性能模式"),
-        ("tlssc_toggle", "TLSSC 开关"),
-        ("auto_blinker_toggle", "自动转向灯开关"),
-        ("high_beam_strobe", "前大灯爆闪"),
-        ("ap_left_lane_change", "AP 左变道"),
-        ("ap_right_lane_change", "AP 右变道"),
-        ("fsd_visualisation", "FSD 可视化"),
-        ("research_capture_a", "研究捕获 A"),
-        ("research_capture_b", "研究捕获 B"),
-        ("research_capture_c", "研究捕获 C"),
-        ("research_capture_d", "研究捕获 D"),
-        ("research_capture_reset", "研究捕获重置"),
+    private static let entries: [(code: String, zh: String, en: String)] = [
+        ("none", "无动作", "None"),
+        ("noa_cancel", "取消 NOA 变道", "NOA Lane Change Cancel"),
+        ("left_blinker", "左转向灯", "Left Blinker"),
+        ("right_blinker", "右转向灯", "Right Blinker"),
+        ("accel_mode_toggle", "加速模式切换", "Acceleration Mode Toggle"),
+        ("performance_mode", "性能模式", "Performance Mode"),
+        ("tlssc_toggle", "TLSSC 开关", "TLSSC Toggle"),
+        ("auto_blinker_toggle", "自动转向灯开关", "Auto Blinker Toggle"),
+        ("high_beam_strobe", "前大灯爆闪", "Headlight Strobe"),
+        ("ap_left_lane_change", "AP 左变道", "AP Left Lane Change"),
+        ("ap_right_lane_change", "AP 右变道", "AP Right Lane Change"),
+        ("fsd_visualisation", "FSD 可视化", "FSD Visualisation"),
+        ("research_capture_a", "研究捕获 A", "Research Capture A"),
+        ("research_capture_b", "研究捕获 B", "Research Capture B"),
+        ("research_capture_c", "研究捕获 C", "Research Capture C"),
+        ("research_capture_d", "研究捕获 D", "Research Capture D"),
+        ("research_capture_reset", "研究捕获重置", "Research Capture Reset"),
     ]
+
+    static var options: [(code: String, label: String)] {
+        entries.map { ($0.code, L10n.t($0.zh, $0.en)) }
+    }
+
+    /// 已知动作码的界面名称；固件新增、App 还不认识的动作返回 nil。
+    static func label(for code: String) -> String? {
+        entries.first { $0.code == code }.map { L10n.t($0.zh, $0.en) }
+    }
 }
 
 /// 设备执行的可回显结果提示。
@@ -282,37 +291,40 @@ struct P4Toast: Equatable, Sendable {
 /// 可导出的 CSV 日志（固件 Content-Disposition 文件名）。
 struct P4LogFile: Identifiable, Sendable {
     let id: String
-    let title: String
+    let titleZH: String
+    let titleEN: String
     let path: String
     let fileName: String
 
+    var title: String { L10n.t(titleZH, titleEN) }
+
     static let bootCapture = P4LogFile(
-        id: "boot", title: "启动诊断记录", path: "/api/system/boot-capture.csv",
+        id: "boot", titleZH: "启动诊断记录", titleEN: "Boot diagnostics", path: "/api/system/boot-capture.csv",
         fileName: "P4-CAN_boot_capture.csv"
     )
     static let canATrace = P4LogFile(
-        id: "cana", title: "CAN A 发送跟踪", path: "/api/system/cana-tx.csv",
+        id: "cana", titleZH: "CAN A 发送跟踪", titleEN: "CAN A TX trace", path: "/api/system/cana-tx.csv",
         fileName: "P4-CAN_CANA_TX_TRACE.csv"
     )
     static let canBTrace = P4LogFile(
-        id: "canb", title: "CAN B 发送跟踪", path: "/api/system/canb-tx.csv",
+        id: "canb", titleZH: "CAN B 发送跟踪", titleEN: "CAN B TX trace", path: "/api/system/canb-tx.csv",
         fileName: "P4-CAN_CANB_TX_TRACE.csv"
     )
     static let s3xyLog = P4LogFile(
-        id: "s3xy", title: "S3XY 蓝牙日志", path: "/api/s3xy/log.csv",
+        id: "s3xy", titleZH: "S3XY 蓝牙日志", titleEN: "S3XY Bluetooth log", path: "/api/s3xy/log.csv",
         fileName: "P4-CAN_S3XY_log.csv"
     )
     static let driverMonitorLog = P4LogFile(
-        id: "dms", title: "驾驶员监控捕获", path: "/api/drivermonitor/log.csv",
+        id: "dms", titleZH: "驾驶员监控捕获", titleEN: "Driver monitoring capture", path: "/api/drivermonitor/log.csv",
         fileName: "Driver_Monitoring_Capture.csv"
     )
     static let researchCaptureLog = P4LogFile(
-        id: "research", title: "CAN 研究捕获", path: "/api/researchcapture/log.csv",
+        id: "research", titleZH: "CAN 研究捕获", titleEN: "CAN research capture", path: "/api/researchcapture/log.csv",
         fileName: "CAN_Research_Capture.csv"
     )
     /// 固件 `httpCanErrorsJson`：三路 TWAI 错误计数、Bus-Off 记录与驱动快照（与网页「诊断」导出同一文件）。
     static let canErrors = P4LogFile(
-        id: "canerrors", title: "CAN 错误记录（JSON）", path: "/api/system/can-errors.json",
+        id: "canerrors", titleZH: "CAN 错误记录（JSON）", titleEN: "CAN error log (JSON)", path: "/api/system/can-errors.json",
         fileName: "P4-CAN_CAN_ERRORS.json"
     )
 

@@ -756,6 +756,6 @@ struct RatioBar: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.t("接收帧占比：", "Received frame share: ") + segments.map { "\($0.label) \(Int((max($0.value, 0) / total) * 100))%" }.joined(separator: "，"))
+        .accessibilityLabel(L10n.t("接收帧占比：", "RX share by bus: ") + segments.map { "\($0.label) \(Int((max($0.value, 0) / total) * 100))%" }.joined(separator: "，"))
     }
 }

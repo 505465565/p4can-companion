@@ -65,6 +65,7 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 - **状态**：车辆图、设备在线、固件版本、CAN 收发与 Bus-Off（P4 三路；T2 两路 MCP2515 + TWAI）、挡位 / AP / NOA / 扭矩、扭矩趋势、电池信息（固件提供时）
 - **功能**：**灯光**（P4 专属爆闪）→ **功能**（NAG、ISA、DMS、限速、BlinkA、召唤、TLSSC、ALC、踏板、AP 加速/回收、灯光功能、电池预热，以及 R79 AP/状态、车窗、研究捕获、DMS 捕获、Mode H 等实验工具）→ **实验**（R79、FSD、SmartShift、地区、Lane Change、常驻 AP、Developer Test）。两列圆角卡片，支持搜索、长按置顶
 - **蓝牙**：S3XY 按键扫描/配对/连接、单击/双击/长按动作绑定、自动重连、日志导出
+- **App 语言**：简体中文、繁體中文（台湾用语）、English；默认跟随系统，可在「系统 → 语言」单独选择，也可在 iOS「设置 → P4管家 → 语言」指定
 - **系统**：车型卡片与更改车型（P4 5 种 / T2 6 种含 Model S/X）、车辆外观、锁屏/灵动岛实时活动、语言（P4 设备网页 EN/简中/繁中）、无线、外观、刷新间隔、CAN GPIO（仅 P4）、诊断/恢复、OTA 升级、重启、两级重置、恢复出厂、Service Mode、诊断导出
 
 #### 车辆图与实时活动
@@ -205,6 +206,7 @@ Four tabs: **Status / Features / Bluetooth / Settings**.
 - **Status**: vehicle image, device online state, firmware, CAN buses (three on P4; MCP2515 + TWAI on T2) with RX/TX and bus-off counters, gear / AP / NOA / torque, torque trend, battery info when provided
 - **Features**: **Lighting** (P4 only) → **Features** (NAG, ISA, DMS, vision speed, BlinkA, Summon, TLSSC, ALC, pedal, AP accel/regen, Lighting Features, preheat, plus lab tools such as R79 AP/status, window, research capture, DMS capture, Mode H) → **Experimental** (R79, FSD, SmartShift, country, lane change, continuous AP, Developer Test). Two-column rounded cards with search and long-press pinning
 - **Bluetooth**: S3XY button scan/pair/connect, single/double/long-press action mapping, auto-reconnect, log export
+- **App language**: Simplified Chinese, Traditional Chinese (Taiwan wording) and English. Follows the iPhone language by default; pick one in Settings → Language or in iOS Settings → P4管家 → Language
 - **Settings**: vehicle profile (5 on P4, 6 on T2 including Model S/X), Vehicle Appearance, Live Activity, language (P4 dashboard EN/简体/繁體), wireless, appearance, refresh interval, CAN GPIO (P4 only), diagnostics/recovery, OTA, reboot, resets, factory reset, Service Mode, diagnostics export
 
 #### Vehicle image and Live Activity

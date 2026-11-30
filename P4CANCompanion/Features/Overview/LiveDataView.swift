@@ -25,7 +25,7 @@ struct LiveDataView: View {
         }
         .listStyle(.insetGrouped)
         .p4ListStyle()
-        .navigationTitle(L10n.t("全部数据", "All data"))
+        .navigationTitle(L10n.t("全部数据", "All Data"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: L10n.t("搜索字段，如 can1 / gear / das / state", "Search fields, e.g. can1 / gear / das / state"))
         .refreshable { await environment.loadAllEndpoints() }
@@ -40,7 +40,7 @@ struct LiveDataView: View {
             Toggle(isOn: $autoRefresh) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("自动刷新（3 秒）", "Auto refresh (3 s)"))
-                    Text("与设备网页使用同一批状态接口")
+                    Text(L10n.t("与设备网页使用同一批状态接口", "Uses the same status endpoints as the device web page"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -62,7 +62,7 @@ struct LiveDataView: View {
             if let updated = environment.endpointsUpdatedAt {
                 LabeledContent(
                     L10n.t("最近同步", "Last synced"),
-                    value: updated.formatted(date: .omitted, time: .standard)
+                    value: L10n.dateTime(updated, date: .omitted)
                 )
                 .font(.footnote)
             }
@@ -72,7 +72,7 @@ struct LiveDataView: View {
             )
             .font(.footnote)
         } footer: {
-            Text("这些原始字段来自固件 /api/*，与设备网页同源；搜索可快速定位字段。")
+            Text(L10n.t("这些原始字段来自固件 /api/*，与设备网页同源；搜索可快速定位字段。", "These raw fields come from the firmware /api/* endpoints, the same source as the device web page. Search to find a field quickly."))
         }
     }
 
@@ -93,7 +93,7 @@ struct LiveDataView: View {
                         )
                     ) {
                         if scalars.isEmpty {
-                            Text("无可展示的标量字段")
+                            Text(L10n.t("无可展示的标量字段", "No simple values to show"))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         } else {

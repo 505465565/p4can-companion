@@ -46,7 +46,9 @@ struct BluetoothView: View {
             }
         }
 
+        /// 优先用 App 的三语动作名，固件新增的动作再用固件返回的英文名。
         func label(_ device: S3XYDevice) -> String {
+            if let known = S3XYActionCatalog.label(for: current(device)) { return known }
             switch self {
             case .single: return device.singleLabel
             case .double: return device.doubleLabel

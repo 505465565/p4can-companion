@@ -288,7 +288,7 @@ final class P4APIClient: Sendable {
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue("no-cache", forHTTPHeaderField: "Pragma")
         let (data, response) = try await execute(request, path: resolved, query: query)
-        try Self.checkSize(data, limit: Self.maxJSONBytes, label: "响应")
+        try Self.checkSize(data, limit: Self.maxJSONBytes, label: L10n.t("响应", "Response"))
         return try Self.interpret(data: data, response: response, path: resolved)
     }
 
@@ -300,7 +300,7 @@ final class P4APIClient: Sendable {
         request.httpMethod = "POST"
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await execute(request, path: resolved, query: query)
-        try Self.checkSize(data, limit: Self.maxJSONBytes, label: "响应")
+        try Self.checkSize(data, limit: Self.maxJSONBytes, label: L10n.t("响应", "Response"))
         return try Self.interpret(data: data, response: response, path: resolved)
     }
 
@@ -311,9 +311,9 @@ final class P4APIClient: Sendable {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await execute(request, path: resolved, query: [])
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw P4APIError(message: "下载失败（HTTP \(http.statusCode)）")
+            throw P4APIError(message: L10n.t("下载失败（HTTP \(http.statusCode)）", "Download failed (HTTP \(http.statusCode))"))
         }
-        try Self.checkSize(data, limit: Self.maxDownloadBytes, label: "下载")
+        try Self.checkSize(data, limit: Self.maxDownloadBytes, label: L10n.t("下载", "Download"))
         return data
     }
 
@@ -332,7 +332,7 @@ final class P4APIClient: Sendable {
         onProgress: (@Sendable (Int, Int) -> Void)? = nil
     ) async throws -> P4JSON {
         guard !data.isEmpty, data.count <= Self.maxFirmwareBytes else {
-            throw P4APIError(message: "固件大小无效：需小于 8 MB")
+            throw P4APIError(message: L10n.t("固件大小无效：需小于 8 MB", "Invalid firmware size. It must be under 8 MB."))
         }
         // 文件名来自文件 App，可能包含引号/换行，直接拼接会破坏 multipart 头。
         let safeName = String(
@@ -473,17 +473,17 @@ final class P4APIClient: Sendable {
             throw P4APIError(message: message, status: http?.statusCode, deviceError: message)
         }
         if let http, (300...399).contains(http.statusCode) {
-            throw P4APIError(message: "已阻止设备返回的重定向（HTTP \(http.statusCode)），请确认连接的仍是 P4-CAN",
+            throw P4APIError(message: L10n.t("已阻止设备返回的重定向（HTTP \(http.statusCode)），请确认连接的仍是 P4-CAN", "Blocked a redirect from the device (HTTP \(http.statusCode)). Make sure you are still connected to P4-CAN."),
                              status: http.statusCode)
         }
         if let http, !(200...299).contains(http.statusCode) {
-            throw P4APIError(message: "请求失败：\(path)（HTTP \(http.statusCode)）", status: http.statusCode)
+            throw P4APIError(message: L10n.t("请求失败：\(path)（HTTP \(http.statusCode)）", "Request failed: \(path) (HTTP \(http.statusCode))"), status: http.statusCode)
         }
         if data.isEmpty { return .null }
         do {
             return try JSONDecoder().decode(P4JSON.self, from: data)
         } catch {
-            throw P4APIError(message: "响应解析失败：\(path)")
+            throw P4APIError(message: L10n.t("响应解析失败：\(path)", "Could not read the response from \(path)"))
         }
     }
 
@@ -506,7 +506,7 @@ final class P4APIClient: Sendable {
 
     private static func checkSize(_ data: Data, limit: Int, label: String) throws {
         guard data.count <= limit else {
-            throw P4APIError(message: "\(label)过大（\(data.count) 字节），已拒绝解析")
+            throw P4APIError(message: L10n.t("\(label)过大（\(data.count) 字节），已拒绝解析", "\(label) is too large (\(data.count) bytes) and was not read"))
         }
     }
 }
@@ -539,7 +539,7 @@ struct P4UploadInterrupted: Error, CustomStringConvertible {
 
     var description: String {
         let pct = totalBytes > 0 ? Int(Double(bytesSent) / Double(totalBytes) * 100) : 0
-        return "上传中断（已发送 \(bytesSent)/\(totalBytes) B，\(pct)%）：\(underlying.localizedDescription)"
+        return L10n.t("上传中断（已发送 \(bytesSent)/\(totalBytes) B，\(pct)%）：\(underlying.localizedDescription)", "Upload interrupted (\(bytesSent)/\(totalBytes) B sent, \(pct)%): \(underlying.localizedDescription)")
     }
 }
 

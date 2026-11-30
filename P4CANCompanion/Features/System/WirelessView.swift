@@ -23,8 +23,8 @@ struct WirelessView: View {
         List {
             Section {
                 toggleRow(
-                    title: L10n.t("蓝牙总开关", "Bluetooth Master"),
-                    subtitle: L10n.t("即时开关 · 配对信息保留", "Instant on/off · pairings saved"),
+                    title: L10n.t("蓝牙总开关", "Bluetooth"),
+                    subtitle: L10n.t("即时开关 · 配对信息保留", "Takes effect at once · pairings kept"),
                     isOn: $bluetoothOn,
                     disabled: busy
                 ) { newValue in
@@ -34,7 +34,7 @@ struct WirelessView: View {
                 toggleRow(
                     title: L10n.t("S3XY 自动重连", "S3XY Auto Connect"),
                     subtitle: L10n.t("开机或断链后自动重连已保存的按钮",
-                                     "Reconnects saved buttons after boot or link loss"),
+                                     "Reconnects saved buttons after a restart or dropped link"),
                     isOn: $autoConnect,
                     disabled: busy || bluetoothOn == false
                 ) { newValue in
@@ -63,7 +63,7 @@ struct WirelessView: View {
                 Text(L10n.t("S3XY 按钮", "S3XY buttons"))
             } footer: {
                 Text(L10n.t("清除会移除注册按钮、按键映射、BLE 绑定与发现缓存，并重启 P4-CAN；蓝牙总开关与自动重连设置保留。",
-                            "Removes registered buttons, action mappings, BLE bonds and discovery cache, then reboots P4-CAN. Bluetooth Master and Auto Connect are kept."))
+                            "Removes registered buttons, action mappings, BLE bonds and the discovery cache, then reboots P4-CAN. The Bluetooth and Auto Connect settings are kept."))
             }
 
             wifiSection

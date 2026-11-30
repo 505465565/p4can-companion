@@ -23,7 +23,7 @@ struct ConnectionGuideView: View {
                                 UIApplication.shared.open(url)
                             }
                         }
-                        .accessibilityHint("跳转到系统设置的应用无线网络页面")
+                        .accessibilityHint(L10n.t("跳转到系统设置中本 App 的无线数据页面", "Opens this app's page in the Settings app"))
                     }
                     .padding(.vertical, Theme.spacing(1))
                 }

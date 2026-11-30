@@ -324,7 +324,7 @@ struct NagAdvancedView: View {
             Text(L10n.t("扭矩表（只读）", "Torque table (read-only)"))
         } footer: {
             Text(L10n.t("扭矩表仍由网页端编辑；App 第一期只展示，不会写入或清空。",
-                        "The torque table remains web-editable; this app only displays it and never writes or clears it."))
+                        "Edit the torque table in the device web page. The app only shows it and never writes or clears it."))
         }
     }
 
@@ -430,7 +430,7 @@ struct NagAdvancedView: View {
         do {
             _ = try await environment.api.post(P4Route.nagUpdate, query: query)
             let config = try await environment.api.get(P4Route.nagConfig)
-            guard let object = config.objectValue else { throw P4APIError(message: "回读失败") }
+            guard let object = config.objectValue else { throw P4APIError(message: L10n.t("回读失败", "Could not read the settings back")) }
             func int(_ key: String) -> Int? { object[key]?.intValue.map(Int.init) }
             let mismatches = [
                 int("targetId") == edited.targetId ? nil : "targetId",
