@@ -410,10 +410,10 @@ struct BluetoothView: View {
         Section(L10n.t("按键动作", "Button actions")) {
             ForEach(Gesture.allCases, id: \.self) { gesture in
                 Menu {
-                    // 与固件网页一致：设备没有电池预热接口时不列出该动作
-                    ForEach(S3XYActionCatalog.options.filter {
-                        $0.code != "battery_preheat" || environment.newFeaturesSupported == true
-                    }, id: \.code) { option in
+                    ForEach(S3XYActionCatalog.options(family: environment.deviceFamily,
+                                                      profile: environment.profileStatus,
+                                                      features: environment.featuresStatus),
+                            id: \.code) { option in
                         Button {
                             Task {
                                 await deviceCommand(L10n.t("绑定\(gesture.title)动作", "Bind \(gesture.title)"),

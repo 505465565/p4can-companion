@@ -85,6 +85,43 @@ struct CoreSmokeTest {
             check("S3XY", false, "\(error)")
         }
 
+        print("== 4b. S3XY 可选动作按车型配置过滤 ==")
+        do {
+            let profile = try await client.get(P4Route.profileStatus)
+            let features = try await client.get(P4Route.featuresStatus)
+            func codes(_ family: DeviceFamily, _ profile: P4JSON?, _ features: P4JSON?) -> Set<String> {
+                Set(S3XYActionCatalog.options(family: family, profile: profile, features: features).map(\.code))
+            }
+            let all = Set(S3XYActionCatalog.options.map(\.code))
+            check("mock 全部支持时列出全部动作", codes(.p4can, profile, features) == all)
+
+            var limited = profile.objectValue ?? [:]
+            limited["turn"] = .int(2)
+            limited["pedalMapSupported"] = .bool(false)
+            limited["advancedEapSupported"] = .bool(false)
+            limited["preheatSupported"] = .bool(false)
+            let p4Limited = codes(.p4can, .object(limited), nil)
+            check("P4 不支持时隐藏加速/性能/自动转向灯/预热",
+                  p4Limited.isDisjoint(with: ["accel_mode_toggle", "performance_mode", "auto_blinker_toggle", "battery_preheat"]))
+            check("P4 turn=2 隐藏 AP 变道、保留转向灯",
+                  !p4Limited.contains("ap_left_lane_change") && p4Limited.contains("left_blinker"))
+            check("T2 turn=2 保留 AP 变道", codes(.t2can, .object(limited), nil).contains("ap_left_lane_change"))
+
+            limited["turn"] = .int(0)
+            limited["profile"] = .int(6)
+            let t2None = codes(.t2can, .object(limited), nil)
+            check("turn=0 隐藏转向灯与变道",
+                  t2None.isDisjoint(with: ["left_blinker", "right_blinker", "ap_left_lane_change", "ap_right_lane_change"]))
+            check("T2 车型 6 隐藏 FSD 可视化", !t2None.contains("fsd_visualisation"))
+            check("P4 不按车型隐藏 FSD 可视化", codes(.p4can, .object(limited), nil).contains("fsd_visualisation"))
+            check("配置未读取时只保留通用动作", codes(.p4can, nil, nil) == all.subtracting([
+                "accel_mode_toggle", "performance_mode", "auto_blinker_toggle", "battery_preheat",
+                "left_blinker", "right_blinker", "ap_left_lane_change", "ap_right_lane_change",
+            ]))
+        } catch {
+            check("S3XY 动作过滤", false, "\(error)")
+        }
+
         print("== 5. 写接口（query 参数）==")
         do {
             _ = try await client.post("/api/nag/update", query: [P4Param("enabled", "0")])

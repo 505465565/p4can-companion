@@ -266,6 +266,32 @@ enum S3XYActionCatalog {
         entries.map { ($0.code, L10n.t($0.zh, $0.en)) }
     }
 
+    /// 与固件网页 availableActionOptions 规则相同：按当前车型配置隐藏设备不支持的动作；配置未读取时一并隐藏。
+    static func options(family: DeviceFamily, profile: P4JSON?, features: P4JSON?) -> [(code: String, label: String)] {
+        func flag(_ key: String) -> Bool {
+            features?[key]?.boolValue ?? profile?[key]?.boolValue ?? false
+        }
+        let turn = profile?["turn"]?.intValue
+        let turnSignal = turn.map { $0 != 0 } ?? false
+        let laneChange = family == .t2can ? turnSignal : turn == 1
+        let fsd: Bool = {
+            guard family == .t2can else { return true }
+            guard let id = profile?["profile"]?.intValue, let topology = profile?["topology"]?.intValue else { return false }
+            return id != 6 && (topology == 2 || topology == 3)
+        }()
+        return options.filter { option in
+            switch option.code {
+            case "accel_mode_toggle", "performance_mode": flag("pedalMapSupported")
+            case "auto_blinker_toggle": flag("advancedEapSupported")
+            case "ap_left_lane_change", "ap_right_lane_change": laneChange
+            case "left_blinker", "right_blinker": turnSignal
+            case "battery_preheat": flag("preheatSupported")
+            case "fsd_visualisation": fsd
+            default: true
+            }
+        }
+    }
+
     /// 已知动作码的界面名称；固件新增、App 还不认识的动作返回 nil。
     static func label(for code: String) -> String? {
         entries.first { $0.code == code }.map { L10n.t($0.zh, $0.en) }
