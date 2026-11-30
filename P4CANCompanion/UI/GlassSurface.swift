@@ -13,11 +13,15 @@ struct P4GlassSurface: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *), !reduceTransparency {
             content.glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
         } else {
             content.p4CardSurface(cornerRadius: cornerRadius)
         }
+        #else
+        content.p4CardSurface(cornerRadius: cornerRadius)
+        #endif
     }
 }
 
